@@ -26,3 +26,6 @@ Thumbs.db
 # Large Media Files (>100MB GitHub limit)
 backend/src/public/videos/*.mov
 backend/src/public/videos/*.mp4
+
+# User Uploaded Media (local fallback)
+backend/src/public/uploads/
