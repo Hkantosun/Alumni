@@ -38,6 +38,7 @@ function formatUserRow(row) {
     role: row.role,
     phone: row.phone,
     profile_image_url: row.profile_image_url,
+    resume_url: row.resume_url || null,
     is_active: row.is_active,
     is_verified: row.is_verified,
     createdAt: row.created_at,
@@ -102,7 +103,7 @@ const UserModel = {
     if (isNaN(numId)) return null;
 
     const { rows } = await db.query(
-      `SELECT id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at
+      `SELECT id, email, role, first_name, last_name, phone, profile_image_url, resume_url, is_active, is_verified, created_at, updated_at
        FROM users WHERE id = $1;`,
       [numId]
     );
@@ -672,6 +673,131 @@ const UserModel = {
 
       await client.query('COMMIT');
       return formatUserRow(userRow);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  /**
+   * Update a user's avatar URL (profile_image_url).
+   */
+  async updateAvatar(userId, imageUrl) {
+    const { rows } = await db.query(
+      `UPDATE users SET profile_image_url = $1, updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, email, role, first_name, last_name, phone, profile_image_url, resume_url, is_active, is_verified, created_at, updated_at;`,
+      [imageUrl, parseInt(userId, 10)]
+    );
+    return rows.length > 0 ? formatUserRow(rows[0]) : null;
+  },
+
+  /**
+   * Update a user's PDF resume URL (resume_url).
+   */
+  async updateResume(userId, resumeUrl) {
+    const { rows } = await db.query(
+      `UPDATE users SET resume_url = $1, updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, email, role, first_name, last_name, phone, profile_image_url, resume_url, is_active, is_verified, created_at, updated_at;`,
+      [resumeUrl, parseInt(userId, 10)]
+    );
+    return rows.length > 0 ? formatUserRow(rows[0]) : null;
+  },
+
+  /**
+   * Update user's core personal settings and role-specific profile details atomically.
+   */
+  async updateProfileSettings(userId, payload) {
+    const numId = parseInt(userId, 10);
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const existingRes = await client.query(
+        'SELECT id, role, first_name, last_name, phone FROM users WHERE id = $1;',
+        [numId]
+      );
+      if (existingRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      const existing = existingRes.rows[0];
+
+      const firstName = (payload.first_name || existing.first_name || '').trim();
+      const lastName = (payload.last_name || existing.last_name || '').trim();
+      const phone = payload.phone !== undefined ? (payload.phone.trim() || null) : existing.phone;
+
+      const userRes = await client.query(
+        `UPDATE users
+         SET first_name = $1, last_name = $2, phone = $3, updated_at = NOW()
+         WHERE id = $4
+         RETURNING id, email, role, first_name, last_name, phone, profile_image_url, resume_url, is_active, is_verified, created_at, updated_at;`,
+        [firstName, lastName, phone, numId]
+      );
+
+      const role = String(existing.role || '').toLowerCase();
+      if (role === 'alumni') {
+        const availableForMentorship =
+          payload.available_for_mentorship === 'on' ||
+          payload.available_for_mentorship === 'true' ||
+          payload.available_for_mentorship === true;
+        await client.query(
+          `UPDATE alumni_profiles
+           SET current_job_title = $1,
+               current_company = $2,
+               current_city = $3,
+               linkedin_url = $4,
+               bio = $5,
+               available_for_mentorship = $6,
+               updated_at = NOW()
+           WHERE user_id = $7;`,
+          [
+            payload.current_job_title ? payload.current_job_title.trim() : null,
+            payload.current_company ? payload.current_company.trim() : null,
+            payload.current_city ? payload.current_city.trim() : null,
+            payload.linkedin_url ? payload.linkedin_url.trim() : null,
+            payload.bio ? payload.bio.trim() : null,
+            availableForMentorship,
+            numId
+          ]
+        );
+      } else if (role === 'student') {
+        await client.query(
+          `UPDATE student_profiles
+           SET interests = $1,
+               career_goals = $2,
+               updated_at = NOW()
+           WHERE user_id = $3;`,
+          [
+            payload.interests ? payload.interests.trim() : null,
+            payload.career_goals ? payload.career_goals.trim() : null,
+            numId
+          ]
+        );
+      } else if (role === 'academic_staff') {
+        await client.query(
+          `UPDATE academic_profiles
+           SET academic_title = COALESCE(NULLIF($1, ''), academic_title),
+               office_location = $2,
+               research_areas = $3,
+               office_hours = $4,
+               updated_at = NOW()
+           WHERE user_id = $5;`,
+          [
+            payload.academic_title ? payload.academic_title.trim() : '',
+            payload.office_location ? payload.office_location.trim() : null,
+            payload.research_areas ? payload.research_areas.trim() : null,
+            payload.office_hours ? payload.office_hours.trim() : null,
+            numId
+          ]
+        );
+      }
+
+      await client.query('COMMIT');
+      return formatUserRow(userRes.rows[0]);
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
