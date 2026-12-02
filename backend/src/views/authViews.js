@@ -665,10 +665,13 @@ const AuthViews = {
                   </div>
                 </div>
 
-                <label class="checkbox-row" for="remember_me">
-                  <input type="checkbox" id="remember_me" name="remember_me" ${formData.remember_me ? 'checked' : ''}>
-                  <span>Oturumu açık tut (7 gün)</span>
-                </label>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                  <label class="checkbox-row" for="remember_me" style="margin-top: 0;">
+                    <input type="checkbox" id="remember_me" name="remember_me" ${formData.remember_me ? 'checked' : ''}>
+                    <span>Oturumu açık tut (7 gün)</span>
+                  </label>
+                  <a href="/forgot-password" style="font-size: 13px; color: var(--ink); font-weight: 500; text-decoration: none;">Şifremi Unuttum?</a>
+                </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">Giriş Yap →</button>
               </form>
@@ -695,6 +698,301 @@ const AuthViews = {
             }
           })();
         </script>
+      </body>
+      </html>
+    `;
+  },
+
+  /**
+   * Render Email Verification Page (GET /verify-email & after POST /register)
+   */
+  renderVerifyEmailPage({ email = '', error = null, info = null } = {}) {
+    const errorBanner = error
+      ? `<div class="alert-error" role="alert"><strong>Doğrulama Hatası:</strong> ${escapeHtml(error)}</div>`
+      : '';
+    const infoBanner = info
+      ? `<div class="alert-info" role="status">${escapeHtml(info)}</div>`
+      : '';
+
+    return `
+      <!DOCTYPE html>
+      <html lang="tr">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>E-posta Doğrulama — İÜ YBS</title>
+        <style>
+          ${MintlifyTheme.getBaseStyles()}
+          .verify-shell {
+            max-width: 500px;
+            margin: 56px auto 80px;
+            padding: 0 24px;
+          }
+          .verify-card {
+            background-color: var(--canvas);
+            border: 1px solid var(--hairline);
+            border-radius: var(--rounded-xl);
+            padding: 32px;
+          }
+          .alert-error {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 12px 16px;
+            border-radius: var(--rounded-md);
+            font-size: 14px;
+            margin-bottom: 18px;
+          }
+          .alert-info {
+            background-color: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 12px 16px;
+            border-radius: var(--rounded-md);
+            font-size: 14px;
+            margin-bottom: 18px;
+          }
+          .code-input {
+            font-family: var(--font-mono) !important;
+            font-size: 20px !important;
+            letter-spacing: 6px;
+            text-align: center;
+          }
+          .resend-box {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--hairline-soft);
+            text-align: center;
+          }
+        </style>
+      </head>
+      <body>
+        ${MintlifyTheme.renderHeader('register')}
+        <main class="page-main">
+          <div class="verify-shell">
+            <div style="margin-bottom: 22px;">
+              <span class="section-kicker"><span class="mint-dot"></span> E-POSTA DOĞRULAMA</span>
+              <h1 class="page-title">Hesabınızı Doğrulayın</h1>
+              <p class="page-subtitle">E-posta kutunuza gönderilen 6 haneli doğrulama kodunu aşağıya girin veya maildeki doğrulama bağlantısına tıklayın.</p>
+            </div>
+
+            <div class="verify-card">
+              ${errorBanner}
+              ${infoBanner}
+
+              <form action="/verify-email" method="POST" style="display: grid; gap: 16px;">
+                <div class="form-group">
+                  <label for="email">E-posta Adresi</label>
+                  <input type="email" id="email" name="email" value="${escapeHtml(email)}" placeholder="ör. zeynep.kaya@istanbul.edu.tr" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="code">6 Haneli Doğrulama Kodu</label>
+                  <input type="text" id="code" name="code" class="code-input" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required autofocus>
+                </div>
+
+                <button type="submit" class="btn btn-accent-green" style="width: 100%;">E-postayı Doğrula →</button>
+              </form>
+
+              <div class="resend-box">
+                <p style="font-size: 13px; color: var(--steel); margin-bottom: 10px;">Doğrulama maili ulaşmadı mı?</p>
+                <form action="/resend-verification" method="POST" style="display: inline-flex; gap: 8px; align-items: center;">
+                  <input type="hidden" name="email" value="${escapeHtml(email)}">
+                  <button type="submit" class="btn btn-secondary btn-sm">Doğrulama Mailini Tekrar Gönder</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </main>
+        ${MintlifyTheme.renderFooter()}
+      </body>
+      </html>
+    `;
+  },
+
+  /**
+   * Render Email Verified Confirmation Page
+   */
+  renderVerifySuccessPage({ user }) {
+    return `
+      <!DOCTYPE html>
+      <html lang="tr">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>E-posta Doğrulandı — İÜ YBS</title>
+        <style>${MintlifyTheme.getBaseStyles()}</style>
+      </head>
+      <body>
+        ${MintlifyTheme.renderHeader('login')}
+        <main class="page-main">
+          <div class="page-container" style="max-width: 540px; margin-top: 64px;">
+            <div class="card-base" style="text-align: center; padding: 36px;">
+              <span class="badge-green" style="margin-bottom: 14px;">E-posta Doğrulandı</span>
+              <h1 style="font-size: 24px; font-weight: 600; color: var(--ink); margin-bottom: 10px;">Tebrikler, ${escapeHtml(user.name)}!</h1>
+              <p style="font-size: 15px; color: var(--steel); margin-bottom: 24px;">
+                <strong>${escapeHtml(user.email)}</strong> adresi başarıyla doğrulandı. Artık hesabınızla giriş yapabilirsiniz.
+              </p>
+              <a href="/login" class="btn btn-primary">Giriş Yap →</a>
+            </div>
+          </div>
+        </main>
+        ${MintlifyTheme.renderFooter()}
+      </body>
+      </html>
+    `;
+  },
+
+  /**
+   * Render Forgot Password Page (GET /forgot-password)
+   */
+  renderForgotPasswordPage({ email = '', error = null, info = null } = {}) {
+    const errorBanner = error
+      ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:18px;"><strong>Hata:</strong> ${escapeHtml(error)}</div>`
+      : '';
+    const infoBanner = info
+      ? `<div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:18px;">${escapeHtml(info)}</div>`
+      : '';
+
+    return `
+      <!DOCTYPE html>
+      <html lang="tr">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Şifremi Unuttum — İÜ YBS</title>
+        <style>${MintlifyTheme.getBaseStyles()}</style>
+      </head>
+      <body>
+        ${MintlifyTheme.renderHeader('login')}
+        <main class="page-main">
+          <div class="page-container" style="max-width: 480px; margin-top: 56px;">
+            <div style="margin-bottom: 22px;">
+              <span class="section-kicker"><span class="mint-dot"></span> HESAP KURTARMA</span>
+              <h1 class="page-title">Şifremi Unuttum</h1>
+              <p class="page-subtitle">Kayıtlı e-posta adresinizi girin; size 6 haneli şifre sıfırlama kodu ve bağlantısı gönderelim.</p>
+            </div>
+
+            <div class="card-base" style="padding: 32px;">
+              ${errorBanner}
+              ${infoBanner}
+
+              <form action="/forgot-password" method="POST" style="display: grid; gap: 16px;">
+                <div class="form-group">
+                  <label for="email">E-posta Adresi</label>
+                  <input type="email" id="email" name="email" value="${escapeHtml(email)}" placeholder="ör. zeynep.kaya@istanbul.edu.tr" required autofocus>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sıfırlama Maili Gönder →</button>
+              </form>
+
+              <div style="text-align: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline-soft); font-size: 14px; color: var(--steel);">
+                Şifrenizi hatırladınız mı? <a href="/login" style="color: var(--ink); font-weight: 600; text-decoration: none;">Giriş Yap</a>
+              </div>
+            </div>
+          </div>
+        </main>
+        ${MintlifyTheme.renderFooter()}
+      </body>
+      </html>
+    `;
+  },
+
+  /**
+   * Render Reset Password Page (GET /reset-password)
+   */
+  renderResetPasswordPage({ email = '', token = '', error = null, info = null } = {}) {
+    const errorBanner = error
+      ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:18px;"><strong>Hata:</strong> ${escapeHtml(error)}</div>`
+      : '';
+    const infoBanner = info
+      ? `<div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:18px;">${escapeHtml(info)}</div>`
+      : '';
+
+    const identityFields = token
+      ? `<input type="hidden" name="token" value="${escapeHtml(token)}">`
+      : `
+          <div class="form-group">
+            <label for="email">E-posta Adresi</label>
+            <input type="email" id="email" name="email" value="${escapeHtml(email)}" placeholder="ör. zeynep.kaya@istanbul.edu.tr" required>
+          </div>
+          <div class="form-group">
+            <label for="code">6 Haneli Sıfırlama Kodu</label>
+            <input type="text" id="code" name="code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" style="font-family: var(--font-mono); font-size: 18px; letter-spacing: 5px; text-align: center;" required>
+          </div>
+        `;
+
+    return `
+      <!DOCTYPE html>
+      <html lang="tr">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Yeni Şifre Belirle — İÜ YBS</title>
+        <style>${MintlifyTheme.getBaseStyles()}</style>
+      </head>
+      <body>
+        ${MintlifyTheme.renderHeader('login')}
+        <main class="page-main">
+          <div class="page-container" style="max-width: 480px; margin-top: 56px;">
+            <div style="margin-bottom: 22px;">
+              <span class="section-kicker"><span class="mint-dot"></span> ŞİFRE SIFIRLAMA</span>
+              <h1 class="page-title">Yeni Şifre Belirle</h1>
+              <p class="page-subtitle">Mailinize gelen 6 haneli kodu ve yeni şifrenizi girerek hesabınızı güncelleyin.</p>
+            </div>
+
+            <div class="card-base" style="padding: 32px;">
+              ${errorBanner}
+              ${infoBanner}
+
+              <form action="/reset-password" method="POST" style="display: grid; gap: 16px;">
+                ${identityFields}
+                <div class="form-group">
+                  <label for="password">Yeni Şifre *</label>
+                  <input type="password" id="password" name="password" minlength="6" placeholder="En az 6 karakter" required>
+                </div>
+                <div class="form-group">
+                  <label for="confirm_password">Yeni Şifre Tekrar *</label>
+                  <input type="password" id="confirm_password" name="confirm_password" minlength="6" placeholder="Yeni şifrenizi tekrar girin" required>
+                </div>
+                <button type="submit" class="btn btn-accent-green" style="width: 100%;">Şifremi Güncelle →</button>
+              </form>
+            </div>
+          </div>
+        </main>
+        ${MintlifyTheme.renderFooter()}
+      </body>
+      </html>
+    `;
+  },
+
+  /**
+   * Render Password Reset Success Page
+   */
+  renderResetSuccessPage({ user }) {
+    return `
+      <!DOCTYPE html>
+      <html lang="tr">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Şifre Güncellendi — İÜ YBS</title>
+        <style>${MintlifyTheme.getBaseStyles()}</style>
+      </head>
+      <body>
+        ${MintlifyTheme.renderHeader('login')}
+        <main class="page-main">
+          <div class="page-container" style="max-width: 540px; margin-top: 64px;">
+            <div class="card-base" style="text-align: center; padding: 36px;">
+              <span class="badge-green" style="margin-bottom: 14px;">Şifre Güncellendi</span>
+              <h1 style="font-size: 24px; font-weight: 600; color: var(--ink); margin-bottom: 10px;">Şifreniz Başarıyla Sıfırlandı</h1>
+              <p style="font-size: 15px; color: var(--steel); margin-bottom: 24px;">
+                <strong>${escapeHtml(user.email)}</strong> hesabı için yeni şifreniz kaydedildi. Artık yeni şifrenizle giriş yapabilirsiniz.
+              </p>
+              <a href="/login" class="btn btn-primary">Giriş Yap →</a>
+            </div>
+          </div>
+        </main>
+        ${MintlifyTheme.renderFooter()}
       </body>
       </html>
     `;

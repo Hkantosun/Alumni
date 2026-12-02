@@ -261,7 +261,7 @@ const UserModel = {
 
       const userResult = await client.query(
         `INSERT INTO users (email, password_hash, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, TRUE, NOW(), NOW())
+         VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, FALSE, NOW(), NOW())
          RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
         [email, passwordHash, role, firstName, lastName, phone, profileImage]
       );
@@ -313,8 +313,28 @@ const UserModel = {
         profile = profResult.rows[0];
       }
 
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS email_verification_tokens (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          code VARCHAR(6) NOT NULL,
+          token VARCHAR(128) NOT NULL UNIQUE,
+          expires_at TIMESTAMP NOT NULL,
+          used_at TIMESTAMP,
+          created_at TIMESTAMP NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      const verificationCode = String(crypto.randomInt(100000, 1000000));
+      const verificationToken = crypto.randomBytes(32).toString('hex');
+      await client.query(
+        `INSERT INTO email_verification_tokens (user_id, code, token, expires_at, created_at)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '24 hours', NOW());`,
+        [user.id, verificationCode, verificationToken]
+      );
+
       await client.query('COMMIT');
-      return { user, profile };
+      return { user, profile, verification: { code: verificationCode, token: verificationToken } };
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -364,6 +384,211 @@ const UserModel = {
     }
 
     return null;
+  },
+
+  /**
+   * Create a fresh email verification code + token for an existing unverified user.
+   */
+  async createVerificationToken(userId) {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS email_verification_tokens (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code VARCHAR(6) NOT NULL,
+        token VARCHAR(128) NOT NULL UNIQUE,
+        expires_at TIMESTAMP NOT NULL,
+        used_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const token = crypto.randomBytes(32).toString('hex');
+
+    await db.query(
+      `INSERT INTO email_verification_tokens (user_id, code, token, expires_at, created_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '24 hours', NOW());`,
+      [userId, code, token]
+    );
+
+    return { code, token };
+  },
+
+  /**
+   * Verify a user's email using the clickable token link.
+   */
+  async verifyEmailByToken(token) {
+    if (!token) return null;
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        `SELECT id, user_id FROM email_verification_tokens
+         WHERE token = $1 AND used_at IS NULL AND expires_at > NOW()
+         LIMIT 1;`,
+        [token.trim()]
+      );
+      if (rows.length === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const record = rows[0];
+      await client.query(
+        'UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL;',
+        [record.user_id]
+      );
+      const userRes = await client.query(
+        `UPDATE users SET is_verified = TRUE, updated_at = NOW()
+         WHERE id = $1
+         RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
+        [record.user_id]
+      );
+
+      await client.query('COMMIT');
+      return userRes.rows.length > 0 ? formatUserRow(userRes.rows[0]) : null;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  /**
+   * Verify a user's email using their email address + 6-digit code.
+   */
+  async verifyEmailByCode(email, code) {
+    if (!email || !code) return null;
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        `SELECT evt.id, evt.user_id
+         FROM email_verification_tokens evt
+         JOIN users u ON evt.user_id = u.id
+         WHERE LOWER(u.email) = LOWER($1)
+           AND evt.code = $2
+           AND evt.used_at IS NULL
+           AND evt.expires_at > NOW()
+         ORDER BY evt.created_at DESC
+         LIMIT 1;`,
+        [email.trim(), String(code).trim()]
+      );
+      if (rows.length === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const record = rows[0];
+      await client.query(
+        'UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL;',
+        [record.user_id]
+      );
+      const userRes = await client.query(
+        `UPDATE users SET is_verified = TRUE, updated_at = NOW()
+         WHERE id = $1
+         RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
+        [record.user_id]
+      );
+
+      await client.query('COMMIT');
+      return userRes.rows.length > 0 ? formatUserRow(userRes.rows[0]) : null;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  /**
+   * Create a password reset code + token valid for 1 hour.
+   */
+  async createPasswordResetToken(userId) {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS password_reset_tokens (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code VARCHAR(6) NOT NULL,
+        token VARCHAR(128) NOT NULL UNIQUE,
+        expires_at TIMESTAMP NOT NULL,
+        used_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const token = crypto.randomBytes(32).toString('hex');
+
+    await db.query(
+      `INSERT INTO password_reset_tokens (user_id, code, token, expires_at, created_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour', NOW());`,
+      [userId, code, token]
+    );
+
+    return { code, token };
+  },
+
+  /**
+   * Reset user password using either clickable token or (email + 6-digit code).
+   */
+  async resetPassword({ email, code, token, newPassword }) {
+    if (!newPassword) return null;
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      let record = null;
+      if (token && token.trim()) {
+        const { rows } = await client.query(
+          `SELECT id, user_id FROM password_reset_tokens
+           WHERE token = $1 AND used_at IS NULL AND expires_at > NOW()
+           LIMIT 1;`,
+          [token.trim()]
+        );
+        record = rows[0] || null;
+      } else if (email && code) {
+        const { rows } = await client.query(
+          `SELECT prt.id, prt.user_id
+           FROM password_reset_tokens prt
+           JOIN users u ON prt.user_id = u.id
+           WHERE LOWER(u.email) = LOWER($1)
+             AND prt.code = $2
+             AND prt.used_at IS NULL
+             AND prt.expires_at > NOW()
+           ORDER BY prt.created_at DESC
+           LIMIT 1;`,
+          [email.trim(), String(code).trim()]
+        );
+        record = rows[0] || null;
+      }
+
+      if (!record) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const newHash = hashPassword(newPassword);
+      await client.query(
+        'UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL;',
+        [record.user_id]
+      );
+      const userRes = await client.query(
+        `UPDATE users SET password_hash = $1, updated_at = NOW()
+         WHERE id = $2
+         RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
+        [newHash, record.user_id]
+      );
+
+      await client.query('COMMIT');
+      return userRes.rows.length > 0 ? formatUserRow(userRes.rows[0]) : null;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   },
 
   /**

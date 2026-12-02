@@ -5,6 +5,7 @@
 const UserModel = require('../models/userModel');
 const DepartmentModel = require('../models/departmentModel');
 const AuthViews = require('../views/authViews');
+const MailService = require('../services/mailService');
 const {
   signSessionToken,
   setSessionCookie,
@@ -101,12 +102,36 @@ const AuthController = {
         return renderError(409, 'Bu e-posta adresi ile sistemde zaten kayıtlı bir hesap bulunmaktadır.');
       }
 
-      const { user, profile } = await UserModel.registerWithProfile(formData);
+      const { user, verification } = await UserModel.registerWithProfile(formData);
+      const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
+      const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(verification.token)}`;
+
+      let infoMessage = `Kayıt oluşturuldu! ${user.email} adresine 6 haneli doğrulama kodu ve doğrulama bağlantısı gönderildi.`;
+      let errorMessage = null;
+
+      try {
+        const mailResult = await MailService.sendVerificationEmail({
+          toEmail: user.email,
+          toName: user.name,
+          code: verification.code,
+          verifyUrl
+        });
+        if (mailResult && mailResult.deliveryMode === 'live_demo_redirect') {
+          infoMessage = `Kayıt oluşturuldu! Doğrulama kodu ${mailResult.deliveredTo} adresine gönderildi.`;
+        } else if (mailResult && mailResult.deliveryMode === 'sandbox_fallback') {
+          infoMessage = `Kayıt oluşturuldu! Doğrulama maili Mailtrap Sandbox gelen kutusuna gönderildi.`;
+        }
+      } catch (mailErr) {
+        console.error('Mailtrap verification email error:', mailErr.message);
+        infoMessage = null;
+        errorMessage = `Hesabınız oluşturuldu ancak ${user.email} adresine mail gönderilemedi: ${mailErr.message}`;
+      }
+
       return res.status(201).send(
-        AuthViews.renderRegisterSuccessPage({
-          user,
-          profile,
-          departmentName: `${selectedDept.code} — ${selectedDept.name}`
+        AuthViews.renderVerifyEmailPage({
+          email: user.email,
+          info: infoMessage,
+          error: errorMessage
         })
       );
     } catch (err) {
@@ -172,6 +197,15 @@ const AuthController = {
         );
       }
 
+      if (!user.is_verified) {
+        return res.status(403).send(
+          AuthViews.renderVerifyEmailPage({
+            email: user.email,
+            error: 'Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekmektedir. Mail kutunuzdaki 6 haneli kodu giriniz.'
+          })
+        );
+      }
+
       const ttlSeconds = rememberMe ? 7 * 24 * 60 * 60 : 24 * 60 * 60;
       const token = signSessionToken(user, ttlSeconds);
       setSessionCookie(res, token, ttlSeconds);
@@ -188,6 +222,257 @@ const AuthController = {
   logout(req, res) {
     clearSessionCookie(res);
     return res.redirect('/login?loggedOut=1');
+  },
+
+  /**
+   * GET /verify-email - Verify via ?token=... link or show verification code form
+   */
+  async renderVerifyEmail(req, res, next) {
+    try {
+      const token = (req.query.token || '').trim();
+      if (token) {
+        const verifiedUser = await UserModel.verifyEmailByToken(token);
+        if (!verifiedUser) {
+          return res.status(400).send(
+            AuthViews.renderVerifyEmailPage({
+              error: 'Doğrulama bağlantısı geçersiz veya süresi dolmuş.'
+            })
+          );
+        }
+        return res.send(AuthViews.renderVerifySuccessPage({ user: verifiedUser }));
+      }
+
+      return res.send(
+        AuthViews.renderVerifyEmailPage({
+          email: req.query.email || '',
+          info: req.query.info || null
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * POST /verify-email - Verify via email + 6-digit code
+   */
+  async verifyEmailCode(req, res, next) {
+    try {
+      const email = (req.body.email || '').trim().toLowerCase();
+      const code = (req.body.code || '').trim();
+
+      if (!email || !code) {
+        return res.status(400).send(
+          AuthViews.renderVerifyEmailPage({
+            email,
+            error: 'E-posta adresi ve 6 haneli doğrulama kodu zorunludur.'
+          })
+        );
+      }
+
+      const verifiedUser = await UserModel.verifyEmailByCode(email, code);
+      if (!verifiedUser) {
+        return res.status(400).send(
+          AuthViews.renderVerifyEmailPage({
+            email,
+            error: 'Doğrulama kodu hatalı veya süresi dolmuş.'
+          })
+        );
+      }
+
+      return res.send(AuthViews.renderVerifySuccessPage({ user: verifiedUser }));
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * POST /resend-verification - Generate new code/token and re-send via Mailtrap
+   */
+  async resendVerification(req, res, next) {
+    try {
+      const email = (req.body.email || '').trim().toLowerCase();
+      if (!email) {
+        return res.status(400).send(
+          AuthViews.renderVerifyEmailPage({
+            error: 'Lütfen doğrulama maili gönderilecek e-posta adresini giriniz.'
+          })
+        );
+      }
+
+      const user = await UserModel.findByEmail(email);
+      if (!user) {
+        return res.status(404).send(
+          AuthViews.renderVerifyEmailPage({
+            email,
+            error: 'Bu e-posta adresine kayıtlı bir hesap bulunamadı.'
+          })
+        );
+      }
+
+      if (user.is_verified) {
+        return res.send(AuthViews.renderVerifySuccessPage({ user }));
+      }
+
+      const verification = await UserModel.createVerificationToken(user.id);
+      const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
+      const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(verification.token)}`;
+
+      const mailResult = await MailService.sendVerificationEmail({
+        toEmail: user.email,
+        toName: user.name,
+        code: verification.code,
+        verifyUrl
+      });
+
+      const resendInfo = mailResult && mailResult.deliveryMode === 'sandbox_fallback'
+        ? 'Yeni doğrulama kodu Mailtrap Sandbox gelen kutusuna gönderildi.'
+        : `Yeni 6 haneli doğrulama kodu ${user.email} adresine gönderildi.`;
+
+      return res.send(
+        AuthViews.renderVerifyEmailPage({
+          email: user.email,
+          info: resendInfo
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * GET /forgot-password - Render forgot password form
+   */
+  renderForgotPassword(req, res) {
+    res.send(AuthViews.renderForgotPasswordPage({ email: req.query.email || '' }));
+  },
+
+  /**
+   * POST /forgot-password - Create reset token and send email via Mailtrap
+   */
+  async requestPasswordReset(req, res, next) {
+    const email = (req.body.email || '').trim().toLowerCase();
+    try {
+      if (!email) {
+        return res.status(400).send(
+          AuthViews.renderForgotPasswordPage({
+            error: 'Lütfen kayıtlı e-posta adresinizi giriniz.'
+          })
+        );
+      }
+
+      const user = await UserModel.findByEmail(email);
+      if (!user) {
+        return res.status(404).send(
+          AuthViews.renderForgotPasswordPage({
+            email,
+            error: 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.'
+          })
+        );
+      }
+
+      const reset = await UserModel.createPasswordResetToken(user.id);
+      const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
+      const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(reset.token)}`;
+
+      let resetInfo = `Şifre sıfırlama kodu ve bağlantısı ${user.email} adresine gönderildi.`;
+      try {
+        const mailResult = await MailService.sendPasswordResetEmail({
+          toEmail: user.email,
+          toName: user.name,
+          code: reset.code,
+          resetUrl
+        });
+        if (mailResult && mailResult.deliveryMode === 'live_demo_redirect') {
+          resetInfo = `Şifre sıfırlama kodu ve bağlantısı ${mailResult.deliveredTo} adresine gönderildi.`;
+        } else if (mailResult && mailResult.deliveryMode === 'sandbox_fallback') {
+          resetInfo = `Şifre sıfırlama kodu ve bağlantısı ${user.email} adına Mailtrap Sandbox gelen kutusuna gönderildi (demo domain kısıtı nedeniyle test kutusuna düştü).`;
+        }
+      } catch (mailErr) {
+        console.error('Mailtrap password reset email error:', mailErr.message);
+        return res.status(502).send(
+          AuthViews.renderForgotPasswordPage({
+            email,
+            error: `Şifre sıfırlama maili ${user.email} adresine gönderilemedi: ${mailErr.message}`
+          })
+        );
+      }
+
+      return res.send(
+        AuthViews.renderResetPasswordPage({
+          email: user.email,
+          info: resetInfo
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * GET /reset-password - Render reset password form (supports ?token=... or manual code)
+   */
+  renderResetPassword(req, res) {
+    res.send(
+      AuthViews.renderResetPasswordPage({
+        email: req.query.email || '',
+        token: req.query.token || ''
+      })
+    );
+  },
+
+  /**
+   * POST /reset-password - Validate new password and reset via token or (email + code)
+   */
+  async resetPassword(req, res, next) {
+    const email = (req.body.email || '').trim().toLowerCase();
+    const code = (req.body.code || '').trim();
+    const token = (req.body.token || '').trim();
+    const password = req.body.password || '';
+    const confirmPassword = req.body.confirm_password || '';
+
+    try {
+      if (password.length < 6) {
+        return res.status(400).send(
+          AuthViews.renderResetPasswordPage({
+            email,
+            token,
+            error: 'Yeni şifre en az 6 karakter uzunluğunda olmalıdır.'
+          })
+        );
+      }
+
+      if (password !== confirmPassword) {
+        return res.status(400).send(
+          AuthViews.renderResetPasswordPage({
+            email,
+            token,
+            error: 'Yeni şifre ve şifre tekrarı birbiriyle eşleşmiyor.'
+          })
+        );
+      }
+
+      const updatedUser = await UserModel.resetPassword({
+        email,
+        code,
+        token,
+        newPassword: password
+      });
+
+      if (!updatedUser) {
+        return res.status(400).send(
+          AuthViews.renderResetPasswordPage({
+            email,
+            token,
+            error: 'Sıfırlama kodu veya bağlantısı geçersiz ya da süresi dolmuş.'
+          })
+        );
+      }
+
+      return res.send(AuthViews.renderResetSuccessPage({ user: updatedUser }));
+    } catch (err) {
+      next(err);
+    }
   }
 };
 

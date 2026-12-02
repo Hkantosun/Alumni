@@ -6,8 +6,18 @@ const { authenticate, checkAccountStatus } = require('../middlewares/authMiddlew
 router.get('/register', AuthController.renderRegister);
 router.post('/register', AuthController.register);
 
+router.get('/verify-email', AuthController.renderVerifyEmail);
+router.post('/verify-email', AuthController.verifyEmailCode);
+router.post('/resend-verification', AuthController.resendVerification);
+
 router.get('/login', AuthController.renderLogin);
 router.post('/login', AuthController.login);
+
+router.get('/forgot-password', AuthController.renderForgotPassword);
+router.post('/forgot-password', AuthController.requestPasswordReset);
+
+router.get('/reset-password', AuthController.renderResetPassword);
+router.post('/reset-password', AuthController.resetPassword);
 
 router.post('/logout', AuthController.logout);
 router.get('/logout', AuthController.logout);

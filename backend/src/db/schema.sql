@@ -159,6 +159,28 @@ CREATE TABLE IF NOT EXISTS applications (
     CONSTRAINT uq_job_applicant UNIQUE (job_posting_id, applicant_user_id)
 );
 
+-- 13. email_verification_tokens (E-posta Doğrulama Kod ve Tokenları)
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code VARCHAR(6) NOT NULL,
+    token VARCHAR(128) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    used_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 14. password_reset_tokens (Şifre Sıfırlama Kod ve Tokenları)
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code VARCHAR(6) NOT NULL,
+    token VARCHAR(128) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    used_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
 -- =============================================================================
 -- İndeksler (Performance Optimization Indexes)
 -- =============================================================================
