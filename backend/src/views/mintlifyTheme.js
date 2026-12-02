@@ -69,8 +69,7 @@ function getNavItemsForUser(currentUser) {
       { key: 'departments', label: 'Bölümler', href: '/departments' },
       { key: 'job-postings', label: 'İlanlar', href: '/job-postings' },
       { key: 'applications', label: 'Başvurular', href: '/applications' },
-      { key: 'announcements', label: 'Duyurular', href: '/announcements' },
-      { key: 'admin', label: 'Admin Panel', href: '/admin' }
+      { key: 'announcements', label: 'Duyurular', href: '/announcements' }
     ]
   };
 
@@ -220,17 +219,19 @@ const MintlifyTheme = {
         max-width: 1280px;
         height: 100%;
         margin: 0 auto;
-        padding: 0 32px;
+        padding: 0 24px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 24px;
+        gap: 16px;
       }
 
       .nav-left {
         display: flex;
         align-items: center;
-        gap: 32px;
+        gap: 24px;
+        min-width: 0;
+        flex: 1 1 auto;
       }
 
       .brand-wordmark {
@@ -262,7 +263,14 @@ const MintlifyTheme = {
       .nav-links {
         display: flex;
         align-items: center;
-        gap: 20px;
+        gap: 16px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .nav-links::-webkit-scrollbar {
+        display: none;
       }
 
       .nav-link {
@@ -299,8 +307,20 @@ const MintlifyTheme = {
       .nav-actions {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-shrink: 0;
+      }
+
+      .nav-actions .btn {
+        padding: 7px 14px;
+        min-height: 34px;
+        font-size: 13px;
+      }
+
+      .nav-user-pill {
+        max-width: 190px;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       /* PILL BUTTONS (rounded-full universally per DESIGN.md) */
@@ -829,7 +849,7 @@ const MintlifyTheme = {
     const authActions = currentUser
       ? `
           ${adminLink}
-          <a href="/users/${currentUser.id}" class="btn btn-secondary" title="Profilim (${escapeHtml(roleLabel)})">
+          <a href="/users/${currentUser.id}" class="btn btn-secondary nav-user-pill" title="Profilim (${escapeHtml(roleLabel)})">
             <span class="mint-dot"></span> ${escapeHtml(currentUser.name)} · ${escapeHtml(roleLabel)}
           </a>
           <form action="/logout" method="POST" style="display: inline; margin: 0;">
