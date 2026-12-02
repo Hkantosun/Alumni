@@ -18,6 +18,7 @@ const ApplicationModel = require('../models/applicationModel');
 const UserViews = require('../views/userViews');
 const HomeView = require('../views/homeView');
 const RedisService = require('../services/redisService');
+const CloudinaryService = require('../services/cloudinaryService');
 
 const UserController = {
   /**
@@ -58,7 +59,12 @@ const UserController = {
       }
 
       const roleProfile = await UserModel.getRoleProfile(user);
-      const htmlView = UserViews.renderUserDetailPage(user, roleProfile);
+      const htmlView = UserViews.renderUserDetailPage(user, roleProfile, {
+        currentUser: req.user || null,
+        msg: req.query.msg || null,
+        err: req.query.err || null,
+        cloudinaryConfigured: CloudinaryService.isConfigured()
+      });
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderUserDetail:', err);
