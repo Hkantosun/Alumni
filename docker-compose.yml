@@ -14,8 +14,12 @@ services:
       - PORT=3000
       - NODE_ENV=development
       - DATABASE_URL=postgresql://alumni_user:alumni_pass@db:5432/alumni_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
@@ -48,6 +52,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - alumni_network
+
+  # ── Cache & Rate Limit Service (Redis 7) ────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: alumni_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     networks:
       - alumni_network
 

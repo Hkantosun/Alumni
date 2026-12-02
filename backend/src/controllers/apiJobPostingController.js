@@ -8,6 +8,7 @@
 const JobPostingModel = require('../models/jobPostingModel');
 const DepartmentModel = require('../models/departmentModel');
 const UserModel = require('../models/userModel');
+const RedisService = require('../services/redisService');
 
 const ApiJobPostingController = {
   /**
@@ -23,6 +24,13 @@ const ApiJobPostingController = {
       const userId = req.params.userId || req.query.userId;
       const { sortBy = 'id', order = 'desc', jobType, isActive } = req.query;
 
+      const cacheKey = `cache:api:job-postings:${departmentId || 'all'}:${userId || 'all'}:${jobType || 'all'}:${isActive || 'all'}:${sortBy}:${order}`;
+      const cached = await RedisService.getJson(cacheKey);
+      if (cached) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.json(cached);
+      }
+
       const jobPostings = await JobPostingModel.getAll({
         departmentId,
         userId,
@@ -32,7 +40,7 @@ const ApiJobPostingController = {
         order
       });
 
-      res.json({
+      const payload = {
         count: jobPostings.length,
         nestedContext: {
           departmentId: departmentId ? parseInt(departmentId, 10) : null,
@@ -41,7 +49,11 @@ const ApiJobPostingController = {
         sortBy,
         order,
         jobPostings
-      });
+      };
+
+      await RedisService.setJson(cacheKey, payload, 30);
+      res.setHeader('X-Cache', 'MISS');
+      res.json(payload);
     } catch (err) {
       console.error('Error in getJobPostings:', err);
       res.status(500).json({ error: 'İlanlar veritabanından sorgulanırken hata oluştu.' });

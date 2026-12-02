@@ -17,6 +17,7 @@ const DepartmentModel = require('../models/departmentModel');
 const ApplicationModel = require('../models/applicationModel');
 const UserViews = require('../views/userViews');
 const HomeView = require('../views/homeView');
+const RedisService = require('../services/redisService');
 
 const UserController = {
   /**
@@ -190,6 +191,13 @@ const UserController = {
 
   async renderHomePage(req, res) {
     try {
+      const cacheKey = 'cache:home:data';
+      let cached = await RedisService.getJson(cacheKey);
+      if (cached) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.send(HomeView.renderHomePage(cached));
+      }
+
       const [users, jobPostings, applications, departments] = await Promise.all([
         UserModel.getAll(),
         JobPostingModel.getAll(),
@@ -197,13 +205,11 @@ const UserController = {
         DepartmentModel.getAll()
       ]);
 
-      const html = HomeView.renderHomePage({
-        users,
-        jobPostings,
-        applications,
-        departments
-      });
+      const homeData = { users, jobPostings, applications, departments };
+      await RedisService.setJson(cacheKey, homeData, 30);
+      res.setHeader('X-Cache', 'MISS');
 
+      const html = HomeView.renderHomePage(homeData);
       res.send(html);
     } catch (err) {
       console.error("Error in renderHomePage:", err);

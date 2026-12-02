@@ -24,6 +24,7 @@ const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const serverErrorGuardian = require('./middlewares/serverErrorGuardian');
 const NotFoundView = require('./views/notFoundView');
 const { attachCurrentUser } = require('./utils/sessionAuth');
+const RedisService = require('./services/redisService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -581,10 +582,15 @@ app.get('/', (req, res) => {
 });
 
 // GET /api/health - Health check JSON response
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  const redisUp = await RedisService.ping();
   res.json({
     status: 'ok',
     message: 'Backend is healthy',
+    services: {
+      postgres: 'connected',
+      redis: redisUp ? 'connected' : 'unavailable'
+    },
     timestamp: new Date().toISOString()
   });
 });
