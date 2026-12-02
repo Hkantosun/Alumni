@@ -676,6 +676,33 @@ const AuthViews = {
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">Giriş Yap →</button>
               </form>
 
+              ${(() => {
+                const hasGithub = Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
+                const hasGoogle = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+                if (!hasGithub && !hasGoogle) return '';
+                const githubBtn = hasGithub ? `
+                  <a href="/auth/github" class="btn btn-secondary" style="width:100%;box-sizing:border-box;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                    GitHub ile Giriş Yap
+                  </a>` : '';
+                const googleBtn = hasGoogle ? `
+                  <a href="/auth/google" class="btn btn-secondary" style="width:100%;box-sizing:border-box;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12z"/></svg>
+                    Google ile Giriş Yap
+                  </a>` : '';
+                return `
+                  <div style="display:flex;align-items:center;gap:12px;margin:20px 0 16px;color:var(--stone);font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">
+                    <span style="flex:1;height:1px;background:var(--hairline-soft);"></span>
+                    <span>veya</span>
+                    <span style="flex:1;height:1px;background:var(--hairline-soft);"></span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+                    ${githubBtn}
+                    ${googleBtn}
+                  </div>
+                `;
+              })()}
+
               <div class="login-footer-link">
                 Henüz hesabınız yok mu? <a href="/register">Kayıt Olun</a>
               </div>

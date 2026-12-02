@@ -6,7 +6,9 @@ const UserModel = require('../models/userModel');
 const DepartmentModel = require('../models/departmentModel');
 const AuthViews = require('../views/authViews');
 const MailService = require('../services/mailService');
+const OAuthService = require('../services/oauthService');
 const {
+  parseCookies,
   signSessionToken,
   setSessionCookie,
   clearSessionCookie
@@ -473,6 +475,88 @@ const AuthController = {
     } catch (err) {
       next(err);
     }
+  },
+
+  /**
+   * GET /auth/:provider - Start OAuth 2.0 flow (github | google)
+   */
+  oauthStart(provider) {
+    return (req, res) => {
+      if (!OAuthService.isConfigured(provider, req)) {
+        const envHint = provider === 'github'
+          ? 'GITHUB_CLIENT_ID ve GITHUB_CLIENT_SECRET'
+          : 'GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET';
+        return res.status(503).send(
+          AuthViews.renderLoginPage({
+            error: `${provider === 'github' ? 'GitHub' : 'Google'} OAuth henüz yapılandırılmamış. Lütfen .env dosyasına ${envHint} değerlerini ekleyiniz.`
+          })
+        );
+      }
+
+      const state = OAuthService.generateState();
+      const authUrl = OAuthService.buildAuthorizationUrl(provider, req, state);
+
+      res.setHeader(
+        'Set-Cookie',
+        `${OAuthService.STATE_COOKIE_NAME}=${encodeURIComponent(state)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`
+      );
+      return res.redirect(authUrl);
+    };
+  },
+
+  /**
+   * GET /auth/:provider/callback - Complete OAuth 2.0 flow and sign user in
+   */
+  oauthCallback(provider) {
+    return async (req, res, next) => {
+      try {
+        const { code, state, error: oauthErr } = req.query || {};
+        if (oauthErr) {
+          return res.status(400).send(
+            AuthViews.renderLoginPage({
+              error: `OAuth girişi iptal edildi veya reddedildi (${oauthErr}).`
+            })
+          );
+        }
+
+        const cookies = parseCookies(req.headers.cookie);
+        const expectedState = cookies[OAuthService.STATE_COOKIE_NAME];
+        if (!code || !state || !expectedState || state !== expectedState) {
+          return res.status(400).send(
+            AuthViews.renderLoginPage({
+              error: 'OAuth güvenlik doğrulaması (state) başarısız oldu. Lütfen tekrar deneyiniz.'
+            })
+          );
+        }
+
+        const profile = await OAuthService.exchangeCodeForProfile(provider, code, req);
+        const user = await UserModel.findOrCreateOAuthUser(profile);
+
+        if (!user.is_active) {
+          return res.status(403).send(
+            AuthViews.renderLoginPage({
+              error: 'Hesabınız pasif durumdadır. Lütfen yönetici ile iletişime geçiniz.'
+            })
+          );
+        }
+
+        const ttlSeconds = 7 * 24 * 60 * 60;
+        const sessionToken = signSessionToken(user, ttlSeconds);
+        res.setHeader('Set-Cookie', [
+          `${OAuthService.STATE_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+          `alumni_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlSeconds}`
+        ]);
+
+        return res.redirect('/dashboard');
+      } catch (err) {
+        console.error(`OAuth ${provider} callback error:`, err.message);
+        return res.status(400).send(
+          AuthViews.renderLoginPage({
+            error: `Sosyal giriş tamamlanamadı: ${err.message}`
+          })
+        );
+      }
+    };
   }
 };
 

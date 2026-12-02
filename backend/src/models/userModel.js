@@ -592,6 +592,95 @@ const UserModel = {
   },
 
   /**
+   * Find or create a user via OAuth 2.0 provider (GitHub / Google) inside a transaction.
+   */
+  async findOrCreateOAuthUser({ provider, providerUserId, email, firstName, lastName, avatarUrl }) {
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS oauth_accounts (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          provider VARCHAR(30) NOT NULL CHECK (provider IN ('github', 'google')),
+          provider_user_id VARCHAR(150) NOT NULL,
+          provider_email VARCHAR(255),
+          created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+          CONSTRAINT uq_oauth_provider_user UNIQUE (provider, provider_user_id)
+        );
+      `);
+
+      // 1. Check existing OAuth link
+      const linkRes = await client.query(
+        `SELECT u.id, u.email, u.role, u.first_name, u.last_name, u.phone, u.profile_image_url, u.is_active, u.is_verified, u.created_at, u.updated_at
+         FROM oauth_accounts oa
+         JOIN users u ON oa.user_id = u.id
+         WHERE oa.provider = $1 AND oa.provider_user_id = $2
+         LIMIT 1;`,
+        [provider, providerUserId]
+      );
+
+      if (linkRes.rows.length > 0) {
+        await client.query('COMMIT');
+        return formatUserRow(linkRes.rows[0]);
+      }
+
+      // 2. Check existing user by email and link OAuth account
+      const existingRes = await client.query(
+        `SELECT id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at
+         FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1;`,
+        [email]
+      );
+
+      let userRow = existingRes.rows[0] || null;
+      if (userRow) {
+        const updatedRes = await client.query(
+          `UPDATE users
+           SET is_verified = TRUE,
+               profile_image_url = COALESCE(profile_image_url, $1),
+               updated_at = NOW()
+           WHERE id = $2
+           RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
+          [avatarUrl || null, userRow.id]
+        );
+        userRow = updatedRes.rows[0];
+      } else {
+        // 3. Create new verified alumni user
+        const randomPasswordHash = hashPassword(crypto.randomBytes(24).toString('hex'));
+        const createdRes = await client.query(
+          `INSERT INTO users (email, password_hash, role, first_name, last_name, profile_image_url, is_active, is_verified, created_at, updated_at)
+           VALUES ($1, $2, 'alumni', $3, $4, $5, TRUE, TRUE, NOW(), NOW())
+           RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
+          [
+            email.toLowerCase(),
+            randomPasswordHash,
+            firstName || 'Portal',
+            lastName || 'User',
+            avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`
+          ]
+        );
+        userRow = createdRes.rows[0];
+      }
+
+      await client.query(
+        `INSERT INTO oauth_accounts (user_id, provider, provider_user_id, provider_email, created_at)
+         VALUES ($1, $2, $3, $4, NOW())
+         ON CONFLICT (provider, provider_user_id) DO NOTHING;`,
+        [userRow.id, provider, providerUserId, email.toLowerCase()]
+      );
+
+      await client.query('COMMIT');
+      return formatUserRow(userRow);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  /**
    * Get total count of users.
    */
   async count() {

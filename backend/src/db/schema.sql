@@ -181,6 +181,17 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+-- 15. oauth_accounts (Sosyal Giriş / OAuth 2.0 Bağlantıları)
+CREATE TABLE IF NOT EXISTS oauth_accounts (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider VARCHAR(30) NOT NULL CHECK (provider IN ('github', 'google')),
+    provider_user_id VARCHAR(150) NOT NULL,
+    provider_email VARCHAR(255),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_oauth_provider_user UNIQUE (provider, provider_user_id)
+);
+
 -- =============================================================================
 -- İndeksler (Performance Optimization Indexes)
 -- =============================================================================

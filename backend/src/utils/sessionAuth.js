@@ -129,6 +129,7 @@ function getCurrentUser() {
 
 module.exports = {
   SESSION_COOKIE_NAME,
+  parseCookies,
   signSessionToken,
   verifySessionToken,
   setSessionCookie,
