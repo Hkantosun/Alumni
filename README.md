@@ -14,7 +14,8 @@
 - [Brand & Design Guidelines (brand.md)](#-brand--design-guidelines-brandmd)
 - [UI Design System (DESIGN.md)](#-ui-design-system-designmd)
 - [Database Migrations, Factories & Seeds](#-database-migrations-factories--seeds)
-- [MVC Architecture](#-mvc-architecture)
+- [MVC & Application Layers Architecture](#-mvc--application-layers-architecture)
+- [External / Outbound Services (Mailing)](#-external--outbound-services-mailing)
 - [Authentication & Authorization (RBAC)](#-authentication--authorization-rbac)
 - [Middleware & Guardian Architecture](#-middleware--guardian-architecture)
 - [Logging System & Error Tracking](#-logging-system--error-tracking)
@@ -263,52 +264,48 @@ docker exec -it alumni_backend npm run db:setup
 
 ---
 
-## 🏛 MVC Architecture
+## 🏛 MVC & Application Layers Architecture
 
-The **Alumni Tracking System** follows the **Model-View-Controller (MVC)** architectural pattern to separate data persistence, presentation logic, and request routing/business rules.
+The **Alumni Tracking System** follows a layered **Model-View-Controller (MVC)** architecture that separates transport, security, orchestration, outbound integrations, data access, and presentation into distinct responsibilities:
 
 ```
-       +-------------------------------------------------------+
-       |                     CLIENT / USER                     |
-       +-------------------------------------------------------+
-                                   |
-                         HTTP Requests / Responses
-                                   v
-       +-------------------------------------------------------+
-       |                   CONTROLLER LAYER                    |
-       |  Express Route Handlers (app.get, app.post, etc.)    |
-       |  Input Validation, Sorting & Query Logic              |
-       +-------------------------------------------------------+
-                      /                         \
-        Reads & Updates                          Renders & Formats
-                     v                             v
-+--------------------------+             +--------------------------+
-|       MODEL LAYER        |             |        VIEW LAYER        |
-|  PostgreSQL Database     |             |  JSON API Responses      |
-|  User & Announcement     |             |  Swagger UI & Web Views  |
-+--------------------------+             +--------------------------+
+       +---------------------------------------------------------------+
+       |                       CLIENT / BROWSER                        |
+       +---------------------------------------------------------------+
+                                      |
+                             HTTP Request / Response
+                                      v
+       +---------------------------------------------------------------+
+       |  1. ROUTING & MIDDLEWARE LAYER (routes/ + middlewares/)       |
+       |     Logger -> Session Attach -> RBAC Auth -> Ownership Guard  |
+       +---------------------------------------------------------------+
+                                      |
+                                      v
+       +---------------------------------------------------------------+
+       |  2. CONTROLLER LAYER (controllers/)                           |
+       |     Input Validation, Web & REST API Orchestration            |
+       +---------------------------------------------------------------+
+               |                      |                       |
+               v                      v                       v
++------------------------+ +----------------------+ +-------------------------+
+|  3. MODEL LAYER        | |  4. VIEW LAYER       | |  5. OUTBOUND SERVICES   |
+|  (models/ + db/)       | |  (views/)            | |  (services/ + utils/)   |
+|  PostgreSQL 16 Pool    | |  Mintlify HTML Views | |  Mailing (SMTP / API)   |
+|  Transactional CRUD    | |  JSON API & Swagger  | |  Session Crypto & Logs  |
++------------------------+ +----------------------+ +-------------------------+
 ```
 
-### 1. 🗄️ Model Layer
-- **Responsibility:** Encapsulates data access, business entities, validation rules, and persistence operations directly against PostgreSQL.
-- **Implementation in Project:**
-  - **User Model Module (`backend/src/models/userModel.js`):** PostgreSQL data model querying the `users` table via `db.query` for full asynchronous CRUD operations (`getAll`, `getById`, `create`, `update`, `patch`, `delete`, `count`), with automatic field mapping.
-  - **Announcement Model Module (`backend/src/models/announcementModel.js`):** PostgreSQL announcement data model querying the `announcements` table joined with `users` for author metadata, providing full asynchronous CRUD operations (`getAll`, `getById`, `create`, `update`, `patch`, `delete`, `count`).
-  - **Domain Entities:** User and Announcement relational models supporting **Alumni**, **Students**, and **Academic Staff**.
+### Layered Responsibilities Summary
 
-### 2. 👁️ View Layer
-- **Responsibility:** Formats and presents information back to the client or user interface.
-- **Implementation in Project:**
-  - **User View Module (`backend/src/views/userViews.js`):** Dedicated HTML template generator rendering the User Listing page (`renderUserListPage`) for `GET /users -> listing` and the User Created confirmation page (`renderUserCreatedPage`) for `POST /users -> creating`.
-  - **JSON REST API View:** Formats output data structures as JSON responses for client consumption (e.g., list of users, health status payload).
-  - **Swagger UI (`/api/swagger`):** Interactive OpenAPI documentation powered by `swagger-ui-express` for visualizing and testing endpoints visually.
-
-### 3. 🎮 Controller Layer
-- **Responsibility:** Receives incoming client HTTP requests, validates payloads, orchestrates business logic, interacts with the Model layer, and selects the View representation to return.
-- **Implementation in Project:**
-  - **`ApiUserController` (`backend/src/controllers/apiUserController.js`):** Dedicated REST API controller handling JSON requests, HTTP status codes, payload validations, and CRUD operations (`getUsers`, `getUserById`, `createUser`, `updateUser`, `patchUser`, `deleteUser`).
-  - **`UserController` (`backend/src/controllers/userController.js`):** Dedicated Web controller rendering HTML user list pages (`GET /users -> listing`), user creation actions (`POST /users -> creating`), user detail cards (`/users/:id`), and main pages (`/home`, `/about`).
-  - **Express Route Registration (`backend/src/index.js`):** Connects incoming endpoints to the respective Controller methods.
+| Layer | Directory / Files | Core Responsibility |
+|---|---|---|
+| **1. Presentation / View Layer** | `backend/src/views/` (`mintlifyTheme.js`, `homeView.js`, `authViews.js`, `dashboardViews.js`, `adminViews.js`, `*Views.js`) | Renders Mintlify-styled HTML templates, dynamic role-based navigation, JSON payloads, and Swagger UI (`/api/swagger`). |
+| **2. Routing Layer** | `backend/src/routes/` (`authRoutes.js`, `dashboardRoutes.js`, `adminRoutes.js`, `api*Routes.js`, `*Routes.js`) | Maps direct and nested (`mergeParams: true`) HTTP paths to middlewares and controllers. |
+| **3. Middleware & Guardian Layer** | `backend/src/middlewares/` (`loggerMiddleware.js`, `authMiddleware.js`, `notFoundGuardian.js`, `serverErrorGuardian.js`) | Handles traffic logging, cookie/Bearer authentication, RBAC & ownership guards, 404 redirection, and global 5xx error recovery. |
+| **4. Controller Layer** | `backend/src/controllers/` (`authController.js`, `dashboardController.js`, `adminController.js`, `api*Controller.js`, `*Controller.js`) | Validates incoming payloads, enforces domain rules, coordinates models and outbound services, and selects HTML vs JSON responses. |
+| **5. Outbound Services & Utilities** | `backend/src/services/` *(mailing)* & `backend/src/utils/` (`sessionAuth.js`, `fileLogger.js`) | Encapsulates third-party / outbound integrations (transactional email delivery), HMAC/scrypt session crypto, and disk logging. |
+| **6. Model / Data Access Layer** | `backend/src/models/` (`userModel.js`, `departmentModel.js`, `jobPostingModel.js`, `applicationModel.js`, `announcementModel.js`) | Executes parameterized PostgreSQL queries and multi-table transactions via `pg` connection pool. |
+| **7. Persistence & Infrastructure** | `backend/src/db/`, `docker-compose.yml`, `logs/` | PostgreSQL 16 schema, versioned migrations, factories, seeders, and host-mounted log volumes. |
 
 ---
 
@@ -341,10 +338,14 @@ Alumni/
         │   │   └── index.js
         │   └── migrations/      # Versioned migration steps (001 to 007 with up/down)
         ├── middlewares/         # Express custom middleware layer
+        │   ├── authMiddleware.js      # [Middleware] authenticate, checkAccountStatus, authorize, requireOwnership
         │   ├── loggerMiddleware.js    # [Middleware] Terminal request logger with ANSI colored status codes
         │   ├── notFoundGuardian.js    # [Middleware] 404 Guardian catching invalid routes and redirecting to /404
         │   └── serverErrorGuardian.js # [Middleware] 5xx Guardian global error handler with explicit reasons
+        ├── services/            # Outbound / external service adapters
+        │   └── mailService.js         # [Out Service] Transactional email adapter (SMTP / Resend / SendGrid)
         ├── utils/               # Utility helper modules
+        │   ├── sessionAuth.js         # [Utility] HMAC-SHA256 cookie signing & AsyncLocalStorage user context
         │   └── fileLogger.js          # [Utility] Asynchronous file logger persisting to logs/error.logs
         ├── models/              # Data model abstractions (PostgreSQL connected)
         │   ├── userModel.js         # [Model] PostgreSQL User Model querying users table via db pool
@@ -353,7 +354,11 @@ Alumni/
         │   ├── jobPostingModel.js   # [Model] PostgreSQL Job Posting Model (direct + nested relationship queries)
         │   └── applicationModel.js  # [Model] PostgreSQL Application Model (direct + nested relationship queries)
         ├── views/               # Presentation and HTML rendering templates
+        │   ├── mintlifyTheme.js     # [View] Shared Mintlify design tokens, dynamic role-based header & footer
         │   ├── homeView.js          # [View] Istanbul University YBS home and about page view
+        │   ├── authViews.js         # [View] Registration & Login HTML views
+        │   ├── dashboardViews.js    # [View] Role-specific user workspace (/dashboard)
+        │   ├── adminViews.js        # [View] Protected Admin Control Panel (/admin)
         │   ├── notFoundView.js      # [View] Generic 404 Error Page view with reasons and navigation
         │   ├── userViews.js         # [View] User Views module (renderUserListPage, etc.)
         │   ├── announcementViews.js # [View] Announcement Views module (renderAnnouncementListPage, etc.)
@@ -361,6 +366,9 @@ Alumni/
         │   ├── jobPostingViews.js   # [View] Job Posting Views module (direct & nested views)
         │   └── applicationViews.js  # [View] Application Views module (direct & nested views)
         ├── controllers/         # Request handling and controller logic
+        │   ├── authController.js             # [Controller] Register, Login, Logout flows
+        │   ├── dashboardController.js        # [Controller] Role-specific /dashboard actions (mentorship, announcements)
+        │   ├── adminController.js            # [Controller] Protected /admin data & role management
         │   ├── apiUserController.js          # [Controller] REST API Controller for /api/users
         │   ├── userController.js             # [Controller] Web Controller for /users HTML pages
         │   ├── apiAnnouncementController.js  # [Controller] REST API Controller for /api/announcements
@@ -372,6 +380,9 @@ Alumni/
         │   ├── apiApplicationController.js   # [Controller] REST API Controller for /api/applications (direct & nested)
         │   └── applicationController.js      # [Controller] Web Controller for /applications HTML pages (direct & nested)
         └── routes/              # Express Router definitions
+            ├── authRoutes.js            # [Router] /register, /login, /logout, /me
+            ├── dashboardRoutes.js       # [Router] Authenticated /dashboard workspace routes
+            ├── adminRoutes.js           # [Router] Admin-only /admin management routes
             ├── apiUserRoutes.js         # [Router] Express Router for /api/users endpoints
             ├── userRoutes.js            # [Router] Express Router for /users, /home, /about web routes
             ├── apiAnnouncementRoutes.js # [Router] Express Router for /api/announcements endpoints
@@ -423,6 +434,40 @@ Alumni/
 | **`.env`** | **Configuration** | Local environment file (git-ignored) containing database credentials and ports. |
 | **`.example.env`** | **Configuration Template** | Template environment variables file to guide setting up `.env`. |
 | **`ddd.md`** | **Model & Architecture** | Comprehensive Database Design Documentation containing Mermaid ER diagram, table schemas, and data dictionary. |
+
+---
+
+## 📨 External / Outbound Services (Mailing)
+
+Outbound integrations are isolated in a dedicated **Service Layer** (`backend/src/services/`) so controllers remain decoupled from third-party transport libraries and external network failures never break core database transactions.
+
+### 1. 📧 Mailing Service Architecture (`mailService.js`)
+The mailing service follows a **provider-agnostic adapter pattern**:
+- **Local Development / Testing:** Supports console/log preview or containerized SMTP catchers (e.g., **Mailpit** / **MailHog**) so emails can be inspected safely without sending real messages.
+- **Production Providers:** Pluggable transport via **SMTP (Nodemailer)** or transactional HTTP APIs (**Resend**, **SendGrid**, **Postmark**).
+- **Non-Blocking & Resilient Dispatch:** Emails are dispatched asynchronously after the PostgreSQL transaction commits. Delivery errors are caught and written to `logs/error.logs` via `fileLogger.js` without rolling back user actions.
+
+### 2. 🔔 Transactional Email Triggers
+
+| Domain Event | Trigger Route / Controller | Recipient(s) | Purpose |
+|---|---|---|---|
+| **User Registration** | `POST /register` (`authController`) | Newly registered user | Welcome email & account verification link (`users.is_verified`). |
+| **Mentorship Request Created** | `POST /dashboard/mentorship-request` | Target Alumni Mentor | Notifies mentor of a new student mentorship request. |
+| **Mentorship Request Responded** | `POST /dashboard/mentorship-requests/:id/respond` | Requesting Student | Sends `accepted` / `rejected` status update from mentor. |
+| **Job Application Submitted** | `POST /applications` / nested route | Applicant & Job Poster | Confirms submission to applicant and alerts the job owner. |
+| **Application Status Changed** | `POST /admin/applications/:id/status` | Applicant | Notifies candidate (`under_review`, `accepted`, `rejected`). |
+| **Admin Account Updates** | `POST /admin/users/:id/role` / `toggle-active` | Target User | Informs user of role promotion or account activation/suspension. |
+
+### 3. ⚙️ Configuration (`.env`)
+```env
+MAIL_PROVIDER=smtp                  # smtp | resend | sendgrid | console
+MAIL_FROM="İÜ YBS Portal <no-reply@alumni.edu>"
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your_smtp_user
+SMTP_PASS=your_smtp_password
+```
 
 ---
 
