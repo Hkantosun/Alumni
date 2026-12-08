@@ -1,6 +1,7 @@
 /**
  * RedisService - Lightweight Zero-Dependency RESP2 Client for Redis 7
- * Provides Cache (getJson/setJson/del) and Atomic Rate Limiting (incrementWithWindow)
+ * Provides Cache (getJson/setJson/del), Atomic Rate Limiting (incrementWithWindow) and PUBLISH
+ * (the long-lived SUBSCRIBE socket lives in messageBus.js)
  * with graceful degradation if Redis is temporarily unavailable.
  */
 
@@ -132,6 +133,11 @@ const RedisService = {
     } catch {
       return null;
     }
+  },
+
+  /** Publishes to a pub/sub channel; throws when Redis is unreachable so callers can fall back */
+  async publish(channel, message) {
+    return sendCommand(['PUBLISH', channel, message]);
   }
 };
 

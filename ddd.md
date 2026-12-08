@@ -30,6 +30,9 @@
    - [3.15 role_permissions (Rol-İzin Eşleşmeleri)](#315-role_permissions-rol-izin-eşleşmeleri)
    - [3.16 user_roles (Kullanıcı-Rol Atamaları)](#316-user_roles-kullanıcı-rol-atamaları)
    - [3.17 refresh_tokens (Oturum ve Yenileme Tokenları)](#317-refresh_tokens-oturum-ve-yenileme-tokenları)
+   - [3.18 connections (Bağlantı İstekleri ve Sohbetler)](#318-connections-bağlantı-istekleri-ve-sohbetler)
+   - [3.19 messages (Kullanıcılar Arası Mesajlar)](#319-messages-kullanıcılar-arası-mesajlar)
+   - [3.20 user_blocks (Engellenen Kullanıcılar)](#320-user_blocks-engellenen-kullanıcılar)
 4. [İlişki ve Kardinalite Özeti](#4-ilişki-ve-kardinalite-özeti)
 5. [İndeksleme ve Performans Optimizasyonları](#5-indeksleme-ve-performans-optimizasyonları)
 6. [Yetkilendirme ve Rol Tabanlı Erişim Kontrolü (Authorization & RBAC)](#6-yetkilendirme-ve-rol-tabanlı-erişim-kontrolü-authorization--rbac)
@@ -535,6 +538,43 @@ Kimlik doğrulama sonrası üretilen yenileme tokenlarının güvenli şekilde s
 | `expires_at` | `TIMESTAMP` | `NOT NULL` | Token son geçerlilik zamanı |
 | `revoked_at` | `TIMESTAMP` | `NULL` | Çıkış veya güvenlik iptali zamanı (`NULL` ise aktif) |
 | `created_at` | `TIMESTAMP` | `NOT NULL`, `DEFAULT NOW()` | Oturum açma zamanı |
+
+### 3.18 `connections` (Bağlantı İstekleri ve Sohbetler)
+LinkedIn benzeri bağlantılar. Bir kullanıcı istek gönderir; karşı taraf kabul edince satır `accepted` olur ve aynı satır iki kişinin sohbeti olarak kullanılır. Reddedilen veya geri çekilen istek silinir.
+
+| Sütun Adı | Veri Tipi | Kısıtlar (Constraints) | Açıklama |
+|---|---|---|---|
+| `id` | `SERIAL` | `PRIMARY KEY` | Bağlantı / sohbet ID |
+| `requester_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE` | İsteği gönderen kullanıcı |
+| `addressee_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE` | İsteği alan kullanıcı |
+| `status` | `VARCHAR(20)` | `NOT NULL`, `DEFAULT 'pending'`, `CHECK (status IN ('pending', 'accepted'))` | İstek bekliyor veya bağlantı kuruldu |
+| `note` | `VARCHAR(300)` | `NULL` | İstekle birlikte gönderilen kısa not |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, `DEFAULT NOW()` | İsteğin gönderildiği zaman |
+| `responded_at` | `TIMESTAMP` | `NULL` | Kabul zamanı |
+| `last_message_at` | `TIMESTAMP` | `NULL` | Son mesaj zamanı (sohbet listesi sıralaması) |
+
+> *Not:* `(LEAST(requester_id, addressee_id), GREATEST(requester_id, addressee_id))` üzerinde benzersiz indeks vardır; iki kullanıcı arasında yalnızca bir bağlantı olabilir. `CHECK (requester_id <> addressee_id)` kişinin kendisine istek göndermesini engeller.
+
+### 3.19 `messages` (Kullanıcılar Arası Mesajlar)
+Kabul edilmiş bir bağlantının içindeki düz metin mesajlar.
+
+| Sütun Adı | Veri Tipi | Kısıtlar (Constraints) | Açıklama |
+|---|---|---|---|
+| `id` | `SERIAL` | `PRIMARY KEY` | Mesaj ID |
+| `connection_id` | `INTEGER` | `NOT NULL`, `REFERENCES connections(id) ON DELETE CASCADE` | Mesajın ait olduğu sohbet |
+| `sender_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE` | Gönderen kullanıcı |
+| `body` | `TEXT` | `NOT NULL`, `CHECK (char_length(body) BETWEEN 1 AND 2000)` | Mesaj metni |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, `DEFAULT NOW()` | Gönderilme zamanı |
+| `read_at` | `TIMESTAMP` | `NULL` | Alıcının okuduğu zaman (`NULL` ise okunmamış) |
+
+### 3.20 `user_blocks` (Engellenen Kullanıcılar)
+Engellenen kullanıcı, engelleyene istek ve mesaj gönderemez. Engelleme, aradaki bağlantıyı ve mesajları siler.
+
+| Sütun Adı | Veri Tipi | Kısıtlar (Constraints) | Açıklama |
+|---|---|---|---|
+| `blocker_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE`, `PRIMARY KEY` (birleşik) | Engelleyen kullanıcı |
+| `blocked_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE`, `PRIMARY KEY` (birleşik) | Engellenen kullanıcı |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, `DEFAULT NOW()` | Engelleme zamanı |
 
 ---
 

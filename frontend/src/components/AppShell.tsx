@@ -1,5 +1,5 @@
 import { Drawer } from '@base-ui/react/drawer'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
 import { Sidebar } from '@/components/Sidebar'
 import { navFor } from '@/lib/nav'
@@ -16,6 +16,24 @@ export function displayName(user: Pick<PanelUser, 'name' | 'first_name' | 'last_
   return user.name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email
 }
 
+/** Unread messages plus pending connection requests, for the Mesajlar item; quiet on failure. */
+function useMessageBadge(signedIn: boolean): Record<string, number> {
+  const [total, setTotal] = useState(0)
+  useEffect(() => {
+    if (!signedIn) return
+    let alive = true
+    const load = () =>
+      fetch('/api/messages/summary', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { total?: number } | null) => { if (alive && d) setTotal(Number(d.total) || 0) })
+        .catch(() => {})
+    load()
+    const timer = window.setInterval(load, 60000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [signedIn])
+  return { messages: total }
+}
+
 export interface AppShellProps {
   /** Page title shown in the header (Source Serif 4). */
   title: string
@@ -29,6 +47,7 @@ export interface AppShellProps {
 export function AppShell({ title, user, activeKey, children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const items = navFor(user?.role, user?.id)
+  const badges = useMessageBadge(Boolean(user))
 
   return (
     <div className="min-h-dvh bg-background text-foreground lg:pl-60">
@@ -40,7 +59,7 @@ export function AppShell({ title, user, activeKey, children }: AppShellProps) {
       </a>
 
       <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-border bg-card lg:block">
-        <Sidebar items={items} activeKey={activeKey} />
+        <Sidebar items={items} activeKey={activeKey} badges={badges} />
       </aside>
 
       <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen} swipeDirection="left">
@@ -51,7 +70,7 @@ export function AppShell({ title, user, activeKey, children }: AppShellProps) {
               <Drawer.Title className="sr-only">Menü</Drawer.Title>
               <Drawer.Description className="sr-only">Sayfa gezinme bağlantıları</Drawer.Description>
               <Drawer.Content className="h-full">
-                <Sidebar items={items} activeKey={activeKey} onNavigate={() => setMenuOpen(false)} />
+                <Sidebar items={items} activeKey={activeKey} badges={badges} onNavigate={() => setMenuOpen(false)} />
               </Drawer.Content>
             </Drawer.Popup>
           </Drawer.Viewport>

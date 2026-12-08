@@ -8,9 +8,11 @@ export interface SidebarProps {
   activeKey?: string
   /** Called after a link is clicked (closes the mobile drawer). */
   onNavigate?: () => void
+  /** Counts shown next to items, by NavItem.key (e.g. unread messages on 'messages'). */
+  badges?: Record<string, number>
 }
 
-export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
+export function Sidebar({ items, activeKey, onNavigate, badges }: SidebarProps) {
   return (
     <div className="flex h-full flex-col">
       <a href="/home" className="flex items-center gap-2.5 px-5 py-5 text-lg font-bold text-primary">
@@ -35,6 +37,14 @@ export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
                   )}
                 >
                   {item.label}
+                  {badges?.[item.key] ? (
+                    <span
+                      className="ml-auto min-w-5 rounded-full bg-[#b4472f] px-1.5 text-center text-[11px] font-semibold leading-5 text-white"
+                      aria-label={`${badges[item.key]} yeni`}
+                    >
+                      {badges[item.key] > 99 ? '99+' : badges[item.key]}
+                    </span>
+                  ) : null}
                 </a>
               </li>
             )

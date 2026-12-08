@@ -15,6 +15,7 @@ const DashboardViews = require('./dashboardViews');
 const academicStaff = require('../data/academicStaff');
 const { escapeHtml } = MintlifyTheme;
 const { isAdmin, isSelf, canSeePrivateProfile } = require('../utils/permissions');
+const { renderConnectActions } = require('./messagingShared');
 
 function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green', backHref = '/users', backLabel = 'Topluluğa Dön' }) {
   return `
@@ -308,7 +309,7 @@ const UserViews = {
    * contact, CV and portal links on the right. The owner (or an admin) edits on the same page,
    * in the "Profili düzenle" section at the bottom.
    */
-  renderUserDetailPage(user, roleProfile = null, { currentUser = null, msg = null, err = null } = {}) {
+  renderUserDetailPage(user, roleProfile = null, { currentUser = null, msg = null, err = null, connection = null } = {}) {
     const isOwner = Boolean(currentUser && Number(currentUser.id) === Number(user.id));
     const canEdit = isOwner || isAdmin(currentUser);
     const showPrivate = canSeePrivateProfile(currentUser, user);
@@ -392,101 +393,150 @@ const UserViews = {
     const portalLinks = [
       ...(canEdit ? [[`/users/${user.id}/applications`, isOwner ? 'Başvurularım' : 'Başvuruları']] : []),
       ...(role !== 'student' ? [[`/users/${user.id}/job-postings`, isOwner ? 'Açtığım ilanlar' : 'Açtığı ilanlar']] : []),
-      ...(isOwner ? [['/dashboard', 'Kişisel panel']] : [])
+      ...(isOwner && isAdmin(currentUser) ? [['/admin', 'Yönetim paneli']] : [])
     ];
 
-    let roleSettingsFields = '';
+    // One block of the settings form: title and note on the left, fields on the right
+    const group = (title, note, fields) => `
+                  <fieldset class="pe-group">
+                    <legend class="pe-legend"><span>${title}</span>${note ? `<small>${note}</small>` : ''}</legend>
+                    <div class="pe-fields">${fields}</div>
+                  </fieldset>`;
+    const field = (id, label, input, { wide = false, hint = '', hideLabel = false } = {}) => `
+                      <div class="form-group${wide ? ' pe-wide' : ''}">
+                        <label for="${id}"${hideLabel ? ' class="pe-sr"' : ''}>${label}${hint ? ` <span class="pf-hint">${hint}</span>` : ''}</label>
+                        ${input}
+                      </div>`;
+    const text = (id, value, attrs = '') => `<input type="text" id="${id}" name="${id}" value="${escapeHtml(value || '')}" ${attrs}>`;
+    const area = (id, value, max, attrs = '') => `<textarea id="${id}" name="${id}" rows="5" maxlength="${max}" data-count="${max}" ${attrs}>${escapeHtml(value || '')}</textarea><span class="pe-count" data-count-for="${id}"></span>`;
+
+    const personal = group('Kişisel bilgiler', 'Adınız profilinizde ve mesajlarda görünür.',
+      field('first_name', 'Ad', text('first_name', user.first_name, 'required autocomplete="given-name"')) +
+      field('last_name', 'Soyad', text('last_name', user.last_name, 'required autocomplete="family-name"')) +
+      field('phone', 'Telefon', `<input type="tel" id="phone" name="phone" value="${escapeHtml(user.phone || '')}" placeholder="0555 000 00 00" autocomplete="tel">`, { wide: true, hint: 'Yalnızca siz ve yöneticiler görür' }));
+
+    let roleGroups = '';
     if (role === 'alumni' && roleProfile) {
-      roleSettingsFields = `
-                  <div class="form-group">
-                    <label for="current_job_title">Pozisyon</label>
-                    <input type="text" id="current_job_title" name="current_job_title" value="${escapeHtml(rp.current_job_title || '')}" placeholder="ör. Veri Analisti">
-                  </div>
-                  <div class="form-group">
-                    <label for="current_company">Kurum</label>
-                    <input type="text" id="current_company" name="current_company" value="${escapeHtml(rp.current_company || '')}">
-                  </div>
-                  <div class="form-group">
-                    <label for="current_city">Şehir</label>
-                    <input type="text" id="current_city" name="current_city" value="${escapeHtml(rp.current_city || '')}" placeholder="ör. İstanbul">
-                  </div>
-                  <div class="form-group">
-                    <label for="linkedin_url">LinkedIn adresi</label>
-                    <input type="url" id="linkedin_url" name="linkedin_url" value="${escapeHtml(rp.linkedin_url || '')}" placeholder="https://linkedin.com/in/...">
-                  </div>
-                  <div class="form-group pf-wide">
-                    <label for="bio">Hakkında</label>
-                    <textarea id="bio" name="bio" rows="5" placeholder="Kariyeriniz ve uzmanlık alanlarınız">${escapeHtml(rp.bio || '')}</textarea>
-                  </div>
-                  <label class="pf-check pf-wide">
-                    <input type="checkbox" name="available_for_mentorship" ${rp.available_for_mentorship ? 'checked' : ''}>
-                    <span>Öğrencilere mentörlük vermeye açığım</span>
-                  </label>`;
+      roleGroups =
+        group('Kariyer', 'Topluluk sayfasında adınızın altında görünür.',
+          field('current_job_title', 'Pozisyon', text('current_job_title', rp.current_job_title, 'placeholder="ör. Veri Analisti"')) +
+          field('current_company', 'Kurum', text('current_company', rp.current_company, 'placeholder="ör. TrendyTech"')) +
+          field('current_city', 'Şehir', text('current_city', rp.current_city, 'placeholder="ör. İstanbul"')) +
+          field('linkedin_url', 'LinkedIn adresi', `<input type="url" id="linkedin_url" name="linkedin_url" value="${escapeHtml(rp.linkedin_url || '')}" placeholder="https://linkedin.com/in/...">`)) +
+        group('Hakkında', 'Kendinizi birkaç cümleyle anlatın.',
+          field('bio', 'Hakkında', area('bio', rp.bio, 1000, 'placeholder="Kariyeriniz, uzmanlık alanlarınız ve öğrencilere nasıl yardımcı olabileceğiniz"'), { wide: true, hideLabel: true })) +
+        group('Mentörlük', 'Açıkken öğrenciler size mentörlük talebi gönderebilir.', `
+                      <label class="pe-switch pe-wide">
+                        <input type="checkbox" name="available_for_mentorship" ${rp.available_for_mentorship ? 'checked' : ''}>
+                        <span class="pe-track" aria-hidden="true"></span>
+                        <span><strong>Öğrencilere mentörlük vermeye açığım</strong><small>Profilinizde "Mentörlük veriyor" etiketi görünür.</small></span>
+                      </label>`);
     } else if (role === 'student' && roleProfile) {
-      roleSettingsFields = `
-                  <div class="form-group pf-wide">
-                    <label for="interests">İlgi alanları <span class="pf-hint">Virgülle ayırın</span></label>
-                    <input type="text" id="interests" name="interests" value="${escapeHtml(rp.interests || '')}" placeholder="ör. Veri bilimi, Web geliştirme">
-                  </div>
-                  <div class="form-group pf-wide">
-                    <label for="career_goals">Kariyer hedefi</label>
-                    <textarea id="career_goals" name="career_goals" rows="4" placeholder="Staj ve mezuniyet sonrası hedefleriniz">${escapeHtml(rp.career_goals || '')}</textarea>
-                  </div>`;
+      roleGroups =
+        group('İlgi alanları', 'Mezunlar sizi bu alanlarla bulur.',
+          field('interests', 'İlgi alanları', text('interests', rp.interests, 'placeholder="ör. Veri bilimi, Web geliştirme"'), { wide: true, hint: 'Virgülle ayırın' }) +
+          '<div class="pe-chips pe-wide" data-chips-for="interests" aria-hidden="true"></div>') +
+        group('Kariyer hedefi', 'Staj ve mezuniyet sonrası planlarınız.',
+          field('career_goals', 'Kariyer hedefi', area('career_goals', rp.career_goals, 1000, 'placeholder="Staj ve mezuniyet sonrası hedefleriniz"'), { wide: true, hideLabel: true }));
     } else if (role === 'academic_staff' && roleProfile) {
-      roleSettingsFields = `
-                  <div class="form-group">
-                    <label for="academic_title">Unvan</label>
-                    <input type="text" id="academic_title" name="academic_title" value="${escapeHtml(rp.academic_title || '')}" placeholder="ör. Doç. Dr.">
-                  </div>
-                  <div class="form-group">
-                    <label for="office_location">Ofis</label>
-                    <input type="text" id="office_location" name="office_location" value="${escapeHtml(rp.office_location || '')}">
-                  </div>
-                  <div class="form-group pf-wide">
-                    <label for="office_hours">Görüşme saatleri</label>
-                    <input type="text" id="office_hours" name="office_hours" value="${escapeHtml(rp.office_hours || '')}" placeholder="ör. Salı ve Perşembe 13:00–15:00">
-                  </div>
-                  <div class="form-group pf-wide">
-                    <label for="research_areas">Araştırma alanları</label>
-                    <textarea id="research_areas" name="research_areas" rows="4">${escapeHtml(rp.research_areas || '')}</textarea>
-                  </div>`;
+      roleGroups =
+        group('Akademik bilgiler', 'Öğrencilerin size ulaşması için.',
+          field('academic_title', 'Unvan', text('academic_title', rp.academic_title, 'placeholder="ör. Doç. Dr."')) +
+          field('office_location', 'Ofis', text('office_location', rp.office_location, 'placeholder="ör. B Blok 214"')) +
+          field('office_hours', 'Görüşme saatleri', text('office_hours', rp.office_hours, 'placeholder="ör. Salı ve Perşembe 13:00–15:00"'), { wide: true })) +
+        group('Araştırma alanları', '', field('research_areas', 'Araştırma alanları', area('research_areas', rp.research_areas, 1000), { wide: true, hideLabel: true }));
     }
 
     const editSection = canEdit ? `
           <section class="pf-edit" id="duzenle" aria-labelledby="pf-edit-h">
             <div class="page-container">
-              <h2 class="pf-edit-h" id="pf-edit-h">Profili düzenle</h2>
+              <div class="pe-top">
+                <h2 class="pf-edit-h" id="pf-edit-h">Profili düzenle</h2>
+                <a href="#" class="pe-view" onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;">Profili görüntüle ↑</a>
+              </div>
               <div class="pf-edit-grid">
-                <form class="pf-photo" action="/profile/avatar?targetUserId=${user.id}" method="POST" enctype="multipart/form-data">
-                  <p class="pf-sub">Fotoğraf</p>
-                  <div class="pf-photo-row">
-                    <span id="avatarPreview">${face(88)}</span>
-                    <div>
-                      <label for="avatarFile" class="pf-hint">JPG, PNG veya WEBP, en fazla 5 MB</label>
-                      <input type="file" id="avatarFile" name="avatar" accept="image/jpeg,image/png,image/webp" required>
+                <aside class="pe-side">
+                  <form class="pe-photo" action="/profile/avatar?targetUserId=${user.id}" method="POST" enctype="multipart/form-data">
+                    <label for="avatarFile" class="pe-avatar" title="Fotoğrafı değiştir">
+                      <span id="avatarPreview">${face(132)}</span>
+                      <span class="pe-avatar-cta">Değiştir</span>
+                    </label>
+                    <input type="file" id="avatarFile" name="avatar" accept="image/jpeg,image/png,image/webp" required class="pe-file">
+                    <p class="pe-photo-name">${escapeHtml(name)}</p>
+                    <p class="pf-hint">JPG, PNG veya WEBP, en fazla 5 MB</p>
+                    <div class="pe-photo-acts" hidden>
+                      <button type="submit" class="btn btn-primary btn-sm">Fotoğrafı kaydet</button>
+                      <button type="button" class="pe-link" data-photo-cancel>Vazgeç</button>
                     </div>
+                    <label for="avatarFile" class="btn btn-secondary btn-sm pe-photo-pick">Fotoğraf seç</label>
+                  </form>
+                </aside>
+                <form class="pe-form" id="profileForm" action="/profile/settings?targetUserId=${user.id}" method="POST">
+                  ${personal}
+                  ${roleGroups}
+                  <div class="pe-bar">
+                    <span class="pe-dirty" data-dirty hidden>Kaydedilmemiş değişiklikler var</span>
+                    <button type="reset" class="pe-link">Değişiklikleri geri al</button>
+                    <button type="submit" class="btn btn-primary">Değişiklikleri kaydet</button>
                   </div>
-                  <button type="submit" class="btn btn-secondary btn-sm">Fotoğrafı kaydet</button>
-                </form>
-                <form class="pf-form" action="/profile/settings?targetUserId=${user.id}" method="POST">
-                  <div class="form-group">
-                    <label for="first_name">Ad</label>
-                    <input type="text" id="first_name" name="first_name" value="${escapeHtml(user.first_name || '')}" required autocomplete="given-name">
-                  </div>
-                  <div class="form-group">
-                    <label for="last_name">Soyad</label>
-                    <input type="text" id="last_name" name="last_name" value="${escapeHtml(user.last_name || '')}" required autocomplete="family-name">
-                  </div>
-                  <div class="form-group pf-wide">
-                    <label for="phone">Telefon <span class="pf-hint">Yalnızca siz ve yöneticiler görür</span></label>
-                    <input type="tel" id="phone" name="phone" value="${escapeHtml(user.phone || '')}" placeholder="0555 000 00 00" autocomplete="tel">
-                  </div>
-                  ${roleSettingsFields}
-                  <div class="pf-wide pf-submit"><button type="submit" class="btn btn-primary">Değişiklikleri kaydet</button></div>
                 </form>
               </div>
             </div>
-          </section>` : '';
+          </section>
+          <script>
+            (function() {
+              var form = document.getElementById('profileForm');
+              if (!form) return;
+              var dirty = form.querySelector('[data-dirty]');
+              var initial = new URLSearchParams(new FormData(form)).toString();
+              function check() { dirty.hidden = new URLSearchParams(new FormData(form)).toString() === initial; }
+              form.querySelectorAll('[data-count]').forEach(function(el) {
+                var out = form.querySelector('[data-count-for="' + el.id + '"]');
+                function upd() { out.textContent = el.value.length + ' / ' + el.getAttribute('data-count'); }
+                el.addEventListener('input', upd); upd();
+              });
+              var chips = form.querySelector('[data-chips-for]');
+              if (chips) {
+                var src = document.getElementById(chips.getAttribute('data-chips-for'));
+                var draw = function() {
+                  chips.innerHTML = '';
+                  src.value.split(',').map(function(t) { return t.trim(); }).filter(Boolean).forEach(function(t) {
+                    var c = document.createElement('span'); c.textContent = t; chips.appendChild(c);
+                  });
+                };
+                src.addEventListener('input', draw); draw();
+              }
+              form.addEventListener('input', check);
+              form.addEventListener('change', check);
+              form.addEventListener('reset', function() {
+                setTimeout(function() {
+                  form.querySelectorAll('[data-count], [data-chips-for]').forEach(function(el) { el.dispatchEvent(new Event('input')); });
+                  check();
+                }, 0);
+              });
+              var leaving = false;
+              form.addEventListener('submit', function() { leaving = true; });
+              window.addEventListener('beforeunload', function(e) { if (!leaving && !dirty.hidden) { e.preventDefault(); e.returnValue = ''; } });
+
+              // Photo: preview the chosen file before saving
+              var file = document.getElementById('avatarFile');
+              var preview = document.getElementById('avatarPreview');
+              var acts = document.querySelector('.pe-photo-acts');
+              var pick = document.querySelector('.pe-photo-pick');
+              var original = preview.innerHTML;
+              file.addEventListener('change', function() {
+                var f = file.files && file.files[0];
+                if (!f) return;
+                if (f.size > 5 * 1024 * 1024) { alert('Fotoğraf en fazla 5 MB olabilir.'); file.value = ''; return; }
+                var url = URL.createObjectURL(f);
+                preview.innerHTML = '<img class="pf-face" src="' + url + '" alt="" width="132" height="132">';
+                acts.hidden = false; pick.hidden = true;
+              });
+              document.querySelector('[data-photo-cancel]').addEventListener('click', function() {
+                file.value = ''; preview.innerHTML = original; acts.hidden = true; pick.hidden = false;
+              });
+            })();
+          </script>` : '';
 
     return `
       <!DOCTYPE html>
@@ -506,7 +556,7 @@ const UserViews = {
 
           .pf-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 28px; align-items: center; margin-top: 20px; padding-bottom: clamp(28px, 3vw, 44px); border-bottom: 1px solid var(--ink); }
           .pf-face { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; font-family: var(--font-display); font-size: 42px; color: #ffffff; }
-          #avatarPreview .pf-face { width: 88px; height: 88px; font-size: 32px; }
+          #avatarPreview .pf-face { width: 132px; height: 132px; font-size: 44px; }
           .tone-0 { background-color: #1b3a5c; } .tone-1 { background-color: #735718; } .tone-2 { background-color: #3f5a4f; } .tone-3 { background-color: #6b3b36; }
           .pf-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand-green); }
           .pf-name { margin-top: 6px; font-family: var(--font-display); font-weight: 400; font-size: clamp(36px, 4.2vw, 60px); line-height: 1.04; letter-spacing: -0.025em; color: var(--ink); overflow-wrap: break-word; }
@@ -549,22 +599,59 @@ const UserViews = {
           .pf-links { display: grid; gap: 10px; list-style: none; font-size: 15px; }
 
           .pf-edit > .page-container { padding-top: 0; padding-bottom: 0; }
-          .pf-edit { padding: clamp(40px, 4vw, 64px) 0; background-color: #efe7d8; border-top: 1px solid #d9cdb7; scroll-margin-top: 72px; }
-          .pf-edit-h { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, 2.6vw, 38px); letter-spacing: -0.02em; color: var(--ink); }
-          .pf-edit-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: 28px; align-items: start; }
-          .pf-photo { display: grid; gap: 14px; }
-          .pf-photo .pf-sub { margin-top: 0; }
-          .pf-photo-row { display: grid; gap: 14px; justify-items: start; }
-          .pf-photo-row label { display: block; margin-bottom: 6px; }
-          .pf-photo .btn { justify-self: start; }
-          .pf-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; max-width: 760px; }
-          .pf-wide { grid-column: 1 / -1; }
-          .pf-check { display: flex; gap: 10px; align-items: center; font-size: 15px; cursor: pointer; }
-          .pf-check input { width: 18px; height: 18px; accent-color: var(--brand-green-deep); }
-          .pf-submit { display: flex; justify-content: flex-end; }
+          .pf-edit { padding: clamp(44px, 5vw, 80px) 0; background-color: #efe7d8; border-top: 1px solid #d9cdb7; scroll-margin-top: 72px; }
+          .pe-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
+          .pf-edit-h { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3vw, 44px); letter-spacing: -0.02em; color: var(--ink); }
+          .pe-view { font-size: 14px; color: var(--steel); text-underline-offset: 4px; }
+          .pe-view:hover { color: var(--ink); }
+          .pf-edit-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: 32px; align-items: start; }
+          .pe-side { position: sticky; top: 96px; }
+          .pe-photo { display: grid; justify-items: center; gap: 6px; padding: 24px 20px; background-color: #ffffff; border: 1px solid #d9cdb7; border-radius: 14px; text-align: center; }
+          .pe-avatar { position: relative; display: block; border-radius: 50%; cursor: pointer; }
+          .pe-avatar .pf-face { width: 132px; height: 132px; font-size: 44px; }
+          .pe-avatar-cta { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background-color: rgba(13, 27, 46, 0.55); color: #ffffff; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity 0.15s ease; }
+          .pe-avatar:hover .pe-avatar-cta, .pe-file:focus-visible + * .pe-avatar-cta { opacity: 1; }
+          .pe-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+          .pe-file:focus-visible ~ .pe-photo-pick { outline: 2px solid var(--ink); outline-offset: 2px; }
+          .pe-photo-name { margin-top: 10px; font-family: var(--font-display); font-size: 20px; line-height: 1.2; color: var(--ink); }
+          .pe-photo-acts { display: grid; gap: 6px; justify-items: center; margin-top: 10px; }
+          .pe-photo-acts[hidden], .pe-photo-pick[hidden] { display: none !important; }
+          .pe-photo-pick { margin-top: 10px; cursor: pointer; }
+          .pe-link { padding: 6px 4px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--steel); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+          .pe-link:hover { color: var(--ink); }
+
+          .pe-form { display: grid; gap: 0; min-width: 0; }
+          .pe-group { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px clamp(20px, 3vw, 48px); margin: 0; padding: 28px 0; border: 0; border-bottom: 1px solid #d9cdb7; min-width: 0; }
+          .pe-group:first-child { padding-top: 4px; }
+          .pe-legend { float: left; width: 100%; padding: 0; display: grid; gap: 6px; align-content: start; }
+          .pe-legend span { font-size: 16px; font-weight: 600; color: var(--ink); }
+          .pe-legend small { font-size: 14px; line-height: 1.5; color: var(--steel); }
+          .pe-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; min-width: 0; }
+          .pe-wide { grid-column: 1 / -1; }
+          .pe-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+          .pe-fields .form-group input, .pe-fields .form-group textarea { background-color: #ffffff; }
+          .pe-fields .form-group input:focus, .pe-fields .form-group textarea:focus { outline: 2px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+          .pe-count { align-self: flex-end; font-size: 12px; color: var(--steel); }
+          .pe-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+          .pe-chips span { padding: 4px 12px; border-radius: 999px; background-color: #ffffff; border: 1px solid #d9cdb7; font-size: 13px; color: var(--ink); }
+          .pe-switch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 16px 18px; background-color: #ffffff; border: 1px solid #d9cdb7; border-radius: 12px; cursor: pointer; }
+          .pe-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+          .pe-track { position: relative; width: 44px; height: 26px; margin-top: 1px; border-radius: 13px; background-color: #cfc5b3; transition: background-color 0.15s ease; }
+          .pe-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.15s ease; }
+          .pe-switch input:checked + .pe-track { background-color: var(--brand-green-deep, #1b3a5c); }
+          .pe-switch input:checked + .pe-track::after { transform: translateX(18px); }
+          .pe-switch input:focus-visible + .pe-track { outline: 2px solid var(--ink); outline-offset: 2px; }
+          .pe-switch strong { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+          .pe-switch small { display: block; margin-top: 2px; font-size: 13px; color: var(--steel); }
+          .pe-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 16px; flex-wrap: wrap; margin-top: 8px; padding: 16px 0; background-color: #efe7d8; border-top: 1px solid #d9cdb7; }
+          .pe-dirty { margin-right: auto; font-size: 14px; color: #8a5a12; }
+          .pe-dirty::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background-color: var(--brand-gold, #c9a24b); vertical-align: 1px; }
+          .pe-dirty[hidden] { display: none; }
 
           @media (max-width: 960px) {
             .pf-grid, .pf-edit-grid { grid-template-columns: minmax(0, 1fr); }
+            .pe-side { position: static; }
+            .pe-group { grid-template-columns: minmax(0, 1fr); }
             .pf-head { grid-template-columns: auto minmax(0, 1fr); }
             .pf-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
           }
@@ -574,7 +661,7 @@ const UserViews = {
             .pf-facts { grid-template-columns: minmax(0, 1fr); }
             .pf-facts dt { padding-bottom: 2px; border-bottom: 0; font-size: 14px; }
             .pf-facts dd { padding-top: 0; }
-            .pf-form { grid-template-columns: minmax(0, 1fr); }
+            .pe-fields { grid-template-columns: minmax(0, 1fr); }
           }
         </style>
       </head>
@@ -597,7 +684,10 @@ const UserViews = {
                 </p>
               </div>
               <div class="pf-actions">
-                ${canEdit ? `<a href="#duzenle" class="btn btn-primary">Profili düzenle</a>` : `<a href="mailto:${escapeHtml(user.email || '')}" class="btn btn-primary">E-posta gönder</a>`}
+                ${isOwner ? `<a href="#duzenle" class="btn btn-primary">Profili düzenle</a>` : ''}
+                ${!isOwner && connection ? renderConnectActions(user, connection, escapeHtml) : ''}
+                ${!isOwner && canEdit ? `<a href="#duzenle" class="btn btn-secondary">Profili düzenle</a>` : ''}
+                ${!isOwner && !canEdit ? `<a href="mailto:${escapeHtml(user.email || '')}" class="btn btn-secondary">E-posta gönder</a>` : ''}
                 ${showPrivate && user.resume_url ? `<a href="${escapeHtml(user.resume_url)}" target="_blank" rel="noopener" class="btn btn-secondary">Özgeçmiş</a>` : ''}
               </div>
             </header>
@@ -628,21 +718,6 @@ const UserViews = {
           ${editSection}
         </main>
         ${MintlifyTheme.renderFooter()}
-        <script>
-          (function () {
-            var input = document.getElementById('avatarFile');
-            if (!input) return;
-            input.addEventListener('change', function () {
-              var file = input.files && input.files[0];
-              if (!file) return;
-              var url = URL.createObjectURL(file);
-              ['avatarPreview', 'heroFace'].forEach(function (id) {
-                var slot = document.getElementById(id);
-                if (slot) slot.innerHTML = '<img class="pf-face" src="' + url + '" alt="">';
-              });
-            });
-          })();
-        </script>
       </body>
       </html>
     `;

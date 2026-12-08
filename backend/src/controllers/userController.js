@@ -16,6 +16,8 @@ const JobPostingModel = require('../models/jobPostingModel');
 const DepartmentModel = require('../models/departmentModel');
 const ApplicationModel = require('../models/applicationModel');
 const AnnouncementModel = require('../models/announcementModel');
+const MessagingModel = require('../models/messagingModel');
+const { connectionState } = require('../utils/messaging');
 const UserViews = require('../views/userViews');
 const HomeView = require('../views/homeView');
 const RedisService = require('../services/redisService');
@@ -58,8 +60,23 @@ const UserController = {
       }
 
       const roleProfile = await UserModel.getRoleProfile(user);
+      const viewer = req.user || null;
+      let connection = null;
+      if (viewer && Number(viewer.id) !== user.id) {
+        const [pair, blocked, blockedByMe] = await Promise.all([
+          MessagingModel.getPair(viewer.id, user.id),
+          MessagingModel.isBlocked(viewer.id, user.id),
+          MessagingModel.hasBlocked(viewer.id, user.id)
+        ]);
+        connection = {
+          state: connectionState(pair, Number(viewer.id), user.id, blocked),
+          connectionId: pair ? pair.id : null,
+          blockedByMe
+        };
+      }
       const htmlView = UserViews.renderUserDetailPage(user, roleProfile, {
-        currentUser: req.user || null,
+        currentUser: viewer,
+        connection,
         msg: req.query.msg || null,
         err: req.query.err || null
       });

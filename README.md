@@ -59,12 +59,12 @@ The platform acts as a bridge between alumni, current students and academic staf
 - **Community (`/users`):** alumni by graduation year, students by entry year, and key academic staff of each department; search, department and mentor filters.
 - **Jobs & internships (`/job-postings`):** postings per department; alumni and academic staff publish them with their own screening questions.
 - **Applications:** students and alumni apply on the site in four steps (contact, CV, the posting's questions, cover letter); applicants and posters follow the status on `/applications`.
+- **Connections & messages (`/mesajlar`):** LinkedIn-style. A user sends a connection request from a profile, with an optional note; once the other side accepts, the two can message each other. New messages, requests and read receipts arrive live over Server-Sent Events, carried between processes by Redis pub/sub. A bell in the header shows pending requests and unread messages; requests can be accepted there. Users can remove a connection or block someone.
 - **Mentorship:** students send mentorship requests to alumni who offer mentoring; alumni accept or reject them on the dashboard.
 - **Announcements (`/announcements`):** pinned items, category filter, search, grouped by month; academic staff and admins publish them.
 - **Dashboard & admin panel (React):** a role-specific workspace on `/dashboard`; on `/admin`, admins manage users (role, active, verified), departments, announcements, job postings and application statuses.
 
 ### 🗺️ Planned
-- Direct messaging between alumni and students, and notifications for new messages
 - Department or topic discussion boards
 - Event pages with RSVP (the `events` and `event_rsvps` tables and seed data already exist)
 - Alumni statistics for academic staff (employment rate, popular industries)
@@ -136,6 +136,17 @@ Interactive OpenAPI (Swagger UI) documentation is available at:
 | **GET** | `/me` | Authenticated redirect to current user's profile |
 | **GET** | `/api/panel/dashboard` | JSON data for the React dashboard (authenticated; role-specific) |
 | **GET** | `/api/panel/admin` | JSON data for the React admin panel (`admin` role required, otherwise `403`) |
+| **GET** | `/api/connections` | The signed-in user's connections, incoming and sent requests |
+| **POST** | `/api/connections` | Send a connection request `{ user_id, note }` (20 per user per day); if they already asked you, this accepts |
+| **GET** | `/api/connections/status/:userId` | How the signed-in user stands with another user (`none`, `outgoing`, `incoming`, `connected`, `blocked`) |
+| **POST** | `/api/connections/:id/accept`, `/api/connections/:id/decline` | Answer an incoming request (addressee only) |
+| **DELETE** | `/api/connections/:id` | Withdraw your request or remove a connection (its messages are deleted) |
+| **POST / DELETE** | `/api/connections/block`, `/api/connections/block/:userId` | Block a user (ends the connection) or lift the block |
+| **GET** | `/api/messages/summary` | Unread messages and pending requests for the header bell |
+| **GET** | `/api/messages/stream` | Server-Sent Events stream: `request`, `accepted`, `removed`, `message`, `read` |
+| **GET** | `/api/messages/:connectionId` | Message history (40 per page, `?before=<messageId>`); marks the other side's messages read |
+| **POST** | `/api/messages/:connectionId` | Send a message `{ body }` (plain text, up to 2000 characters, 30 per minute) |
+| **GET** | `/mesajlar` | Messages page: conversations, the open conversation (`?c=<connectionId>`) and the requests tab |
 | **GET** | `/dashboard` | Role-specific user workspace (`student`, `alumni`, `academic_staff`, `admin`) — **React panel** |
 | **GET** | `/admin` | Protected Admin Panel (`admin` role required) — **React panel** |
 | **GET** | `/departments` | Departments web listing (Direct Web Page) |
@@ -211,7 +222,7 @@ Visual identity and layout rules are documented in **[`brand.md`](./brand.md)**,
 - **Colors:** ivory page (`#f7f2e8`), sand sections (`#efe7d8`), night-navy bands (`#0d1b2e`), navy for actions (`#1b3a5c`) and sparing gold (`#c9a24b`).
 - **Typography:** `Cinzel` for the logo only, `Source Serif 4` for all headings and large numbers, `Inter` for everything else.
 - **Style:** thin rules instead of cards and shadows, large serif headings, no emoji or decorative icons.
-- **Home page:** silent campus video (`videos/kampus.mp4`, git-ignored: `main(1).mov` from 10.1 s on; the clip's own title shot is skipped), counters, sliding filter, the latest announcements and a wide Beyazıt Tower photo. The closing panel band is shown to admins only; visitors get a sign-up band. `HERO_MODE = 'video'` in `homeView.js`; the scroll-driven gate scene (`'gate'`) stays in the code, its frames rendered from the 3D model in `docs/gate-model/`.
+- **Home page:** silent campus video (`videos/kampus.mp4`, git-ignored: `main(1).mov` from 10.1 s on; the clip's own title shot is skipped), counters, sliding filter, the latest announcements and a wide Beyazıt Tower photo. The closing panel band is shown to admins only; visitors get a sign-up band. The closing band draws a gold member network on a canvas that gathers into the letters "YBS" (a new node flies in every few seconds; static under reduced motion), and the panel page headers carry a gold dot grid.
 - **Page layouts** (announcements, job postings, application form, community, profile) are described in section 5 of `brand.md`; photo credits are listed there too.
 
 ---
@@ -227,7 +238,7 @@ Visual identity and layout rules are documented in **[`brand.md`](./brand.md)**,
 The project includes an enterprise-grade database migration and seeding workflow configured for PostgreSQL 16:
 
 ### 1. ⚡ Migrations (`backend/src/db/migrations/`)
-Nine versioned migrations manage schema evolution idempotently with transactional `up` and `down` rollback capabilities:
+Ten versioned migrations manage schema evolution idempotently with transactional `up` and `down` rollback capabilities:
 - `001_create_departments.js`: Academic departments table
 - `002_create_users.js`: Core users authentication & roles table
 - `003_create_profile_extensions.js`: 1:1 profile extensions (`alumni_profiles`, `student_profiles`, `academic_profiles`)
@@ -237,6 +248,7 @@ Nine versioned migrations manage schema evolution idempotently with transactiona
 - `007_create_indexes.js`: Performance optimization indexes
 - `008_create_applications.js`: Job & internship applications
 - `009_add_application_questions.js`: `job_postings.questions` (screening questions, JSONB), `applications.answers` (JSONB) and `applications.contact_phone`
+- `010_create_messaging.js`: `connections` (one row per pair; a pending request or an accepted conversation), `messages` and `user_blocks`
 
 ### 2. 🏭 Factories (`backend/src/db/factories/index.js`)
 Programmatic model factories generate realistic, domain-specific mock entities (Turkish names, university departments, tech companies, job titles, dates).
@@ -345,7 +357,7 @@ Alumni/
         │   ├── jobPostingSeed.js # Inserts the department job postings (npm run db:seed:jobs)
         │   ├── factories/       # Entity factories (User, Department, Profiles, Events, etc.)
         │   │   └── index.js
-        │   └── migrations/      # Versioned migration steps (001 to 009 with up/down)
+        │   └── migrations/      # Versioned migration steps (001 to 010 with up/down)
         ├── data/                # Seed content: jobPostings.js, announcements.js, academicStaff.js
         ├── middlewares/         # Express custom middleware layer
         │   ├── authMiddleware.js      # [Middleware] authenticate, checkAccountStatus, authorize, requireOwnership
@@ -449,7 +461,7 @@ Alumni/
 | **`docker-compose.yml`** | **Infrastructure & Database** | Manages the backend (`alumni_backend`), PostgreSQL (`alumni_db`) and Redis (`alumni_redis`) containers. |
 | **`backend/package.json`** | **Infrastructure & Dependencies** | Configures dependencies for Express routing, PostgreSQL client (`pg`), and Swagger UI. |
 | **`backend/Dockerfile`** | **Infrastructure** | Containerizes the Express controller and API server environment. |
-| **`backend/src/db/migrate.js`** | **Database Migration Runner** | Executes and rolls back versioned SQL migrations (`001` to `009`). |
+| **`backend/src/db/migrate.js`** | **Database Migration Runner** | Executes and rolls back versioned SQL migrations (`001` to `010`). |
 | **`backend/src/db/factories/`** | **Test Data Factories** | Entity mock factories producing consistent domain data for all models. |
 | **`backend/src/db/seed.js`** | **Database Seeder** | Populates database with structured test records (departments, users, profiles, jobs, events). |
 | **`.env`** | **Configuration** | Local environment file (git-ignored) containing database credentials and ports. |
@@ -491,7 +503,7 @@ MAIL_FROM_NAME=IU YBS Mezun Portali
 
 | Service | File | What it does | `.env` |
 |---|---|---|---|
-| **Redis 7** (`alumni_redis`) | `redisService.js`, `rateLimitMiddleware.js` | Caches the home page data (`cache:home:data`) and limits login, registration and password-reset attempts | `REDIS_HOST`, `REDIS_PORT` (set in `docker-compose.yml`) |
+| **Redis 7** (`alumni_redis`) | `redisService.js`, `rateLimitMiddleware.js`, `messageBus.js` | Caches the home page data (`cache:home:data`), limits login, registration and password-reset attempts and connection requests and messages per user, and carries live messaging events between backend processes (pub/sub channel `alumni:messaging`) | `REDIS_HOST`, `REDIS_PORT` (set in `docker-compose.yml`) |
 | **Cloudinary** | `cloudinaryService.js` | Stores profile photos and PDF CVs; without keys, files are saved under `public/uploads/` | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 | **GitHub & Google OAuth 2.0** | `oauthService.js` | "GitHub / Google ile giriş yap" on the login page, protected by a `state` cookie; accounts are linked by e-mail | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 

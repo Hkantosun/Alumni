@@ -5,6 +5,7 @@
 
 const { getCurrentUser } = require('../utils/sessionAuth');
 const { UTILITY_STYLES } = require('./utilityStyles');
+const { renderBell, renderUserMenu } = require('./messagingShared');
 
 // Portal logo (docs/logo/from_photo.py) beside the portal wordmark; dark grounds swap to the light file in CSS.
 function brandLockup(sub, large = false) {
@@ -516,8 +517,8 @@ const MintlifyTheme = {
         bottom: 0;
         right: calc(50% - 50vw);
         width: min(58vw, 1100px);
-        background: url('/images/iu_kapi_gece.webp') 50% 38% / cover no-repeat;
-        opacity: 0.62;
+        background: radial-gradient(circle, rgba(201, 162, 75, 0.8) 1.2px, transparent 1.7px) 0 0 / 24px 24px;
+        opacity: 0.45;
         -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 60%);
         mask-image: linear-gradient(90deg, transparent 4%, #000 60%);
       }
@@ -921,12 +922,8 @@ ${UTILITY_STYLES}
     const authActions = currentUser
       ? `
           ${adminLink}
-          <a href="/users/${currentUser.id}" class="btn btn-secondary nav-user-pill" title="Profilim (${escapeHtml(roleLabel)})">
-            <span class="mint-dot"></span> ${escapeHtml(currentUser.name)} · ${escapeHtml(roleLabel)}
-          </a>
-          <form action="/logout" method="POST" class="u-display-inline u-m-0">
-            <button type="submit" class="btn btn-primary">Çıkış Yap</button>
-          </form>
+          ${renderBell()}
+          ${renderUserMenu(currentUser, roleLabel, escapeHtml)}
         `
       : `
           <a href="/login" class="btn btn-secondary">Giriş Yap</a>

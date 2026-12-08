@@ -22,11 +22,12 @@ function createRateLimiter({
   prefix = 'rl',
   maxRequests = 10,
   windowSeconds = 300,
-  message = 'Çok fazla istek gönderdiniz. Lütfen bir süre sonra tekrar deneyiniz.'
+  message = 'Çok fazla istek gönderdiniz. Lütfen bir süre sonra tekrar deneyiniz.',
+  keyBy = null // optional req => string, e.g. the signed-in user's id instead of the IP
 } = {}) {
   return async (req, res, next) => {
     const ip = getClientIp(req);
-    const key = `${prefix}:${ip}`;
+    const key = `${prefix}:${(keyBy && keyBy(req)) || ip}`;
     const result = await RedisService.incrementWithWindow(key, windowSeconds);
 
     // Graceful degradation: allow request if Redis is unavailable

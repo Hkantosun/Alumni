@@ -14,6 +14,12 @@ describe('navFor', () => {
     expect(items[items.length - 1]).toEqual({ key: 'admin', label: 'Admin Paneli', href: '/admin' })
     expect(navFor('academic_staff', 1).some((i) => i.key === 'admin')).toBe(false)
   })
+  it('signed-in roles get Mesajlar, guests do not', () => {
+    for (const role of ['student', 'alumni', 'academic_staff', 'admin']) {
+      expect(navFor(role, 1).find((i) => i.key === 'messages')?.href).toBe('/mesajlar')
+    }
+    expect(navFor(undefined).some((i) => i.key === 'messages')).toBe(false)
+  })
   it('unknown role falls back to guest items', () => {
     expect(navFor(undefined).map((i) => i.key)).toEqual(['home', 'departments', 'job-postings', 'announcements', 'about'])
   })

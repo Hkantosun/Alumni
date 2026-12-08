@@ -21,6 +21,8 @@ const adminRoutes = require('./routes/adminRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 const panelApiRoutes = require('./routes/panelApiRoutes');
+const messagingRoutes = require('./routes/apiMessagingRoutes');
+const messagingPageRoutes = require('./routes/messagingRoutes');
 const { PANEL_DIR } = require('./utils/panelPage');
 const loggerMiddleware = require('./middlewares/loggerMiddleware');
 const notFoundGuardian = require('./middlewares/notFoundGuardian');
@@ -670,6 +672,8 @@ app.use('/api/departments', apiDepartmentRoutes);
 app.use('/api/job-postings', apiJobPostingRoutes);
 app.use('/api/applications', apiApplicationRoutes);
 app.use('/api/panel', panelApiRoutes);
+app.use('/api/connections', messagingRoutes.connections);
+app.use('/api/messages', messagingRoutes.messages);
 
 // 2. Nested REST API Routes (Child Resources with mergeParams)
 app.use('/api/departments/:departmentId/job-postings', apiJobPostingRoutes);
@@ -687,6 +691,7 @@ app.use('/users/:userId/applications', applicationRoutes);
 app.use('/admin', adminRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use('/profile', profileRoutes);
+app.use('/', messagingPageRoutes);
 app.use('/', userRoutes);
 app.use('/', authRoutes);
 app.use('/', announcementRoutes);

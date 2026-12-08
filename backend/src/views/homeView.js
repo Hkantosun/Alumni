@@ -1,7 +1,6 @@
 /**
  * HomeView - Istanbul University Management Information Systems (İÜ YBS)
  * Opening: full-bleed silent campus video without the gate intro (videos/kampus.mp4, cut from main(1).mov at 10.1 s).
- * The scroll walk through the Beyazıt gate is kept: set HERO_MODE to 'gate' (docs/superpowers/plans/2026-12-02-kapi-sahnesi.md).
  */
 
 const MintlifyTheme = require('./mintlifyTheme');
@@ -10,46 +9,9 @@ const { isAdmin } = require('../utils/permissions');
 const { announcementRow, getAnnouncementRowStyles } = require('./announcementShared');
 const { escapeHtml } = MintlifyTheme;
 
-const HERO_MODE = 'video'; // 'gate' | 'video'
-const GATE_FRAMES = 80; // public/images/gate/{w,m}/00.webp ... 79.webp, rendered from docs/gate-model
-
 function getHomeSpecificStyles() {
   return `
-    /* GATE SCENE: still picture first; script adds gate-on for the scroll walk */
-    .gate-scene { position: relative; margin-top: calc(-1 * var(--head-h, 0px)); background-color: var(--canvas-dark); color: #ffffff; }
-    .gate-stage { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; }
-    .gate-still, .gate-canvas, .gate-veil, .gate-light { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .gate-still { object-fit: cover; }
-    .gate-canvas, .gate-light, .gate-words, .gate-cue { display: none; }
-    .gate-stage::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(8, 16, 28, 0.6) 0%, rgba(8, 16, 28, 0) 200px); }
-    .gate-stage::after { content: ''; position: absolute; inset: 74% 0 0; z-index: 1; pointer-events: none; opacity: var(--edge, 1); background: linear-gradient(180deg, rgba(8, 16, 28, 0), rgba(8, 16, 28, 0.6)); }
-    .gate-veil { z-index: 1; background-color: rgba(8, 16, 28, 0.46); pointer-events: none; }
-    .gate-light, .gate-words, .gate-cue, .gate-final { z-index: 2; }
-    .gate-final { position: relative; width: 100%; padding: calc(var(--head-h, 110px) + 32px) 0 72px; }
-    .gate-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(44px, 7.6vw, 124px); line-height: 1; letter-spacing: -0.03em; max-width: 10.5em; text-wrap: balance; }
-    .gate-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px 64px; flex-wrap: wrap; margin-top: clamp(28px, 4vw, 56px); }
-    .gate-foot p { max-width: 44ch; font-size: 18px; line-height: 1.6; }
-    .gate-foot .hero-cta-row .btn { min-height: 48px; }
-
-    .gate-on .gate-scene { height: 460vh; background-color: var(--canvas); }
-    .gate-on .gate-stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; align-items: center; }
-    .gate-on .gate-canvas, .gate-on .gate-light, .gate-on .gate-words { display: block; }
-    .gate-on .gate-cue { display: flex; }
-    .gate-light { background-color: var(--canvas); opacity: 0; }
-    .gate-words { position: absolute; inset: 0; pointer-events: none; }
-    .gate-words span { position: absolute; font-family: var(--font-display); font-size: clamp(52px, 10vw, 164px); line-height: 1; letter-spacing: -0.035em; color: #ffffff; opacity: 0; text-shadow: 0 2px 28px rgba(8, 16, 28, 0.55); }
-    .gate-words span:nth-child(1) { left: 5vw; top: 24%; }
-    .gate-words span:nth-child(2) { right: 5vw; top: 42%; }
-    .gate-words span:nth-child(3) { left: 14vw; top: 64%; }
-    .gate-cue { position: absolute; left: 0; right: 0; bottom: 32px; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; font-size: 15px; font-weight: 500; }
-    .gate-cue a { display: inline-flex; align-items: center; min-height: 44px; color: #ffffff; text-underline-offset: 4px; }
-    .gate-cue a:focus-visible { outline-color: #ffffff; }
-    .gate-on .gate-final { color: var(--ink); opacity: 0; padding-bottom: 48px; }
-    .gate-on .gate-final .btn-on-dark { background-color: var(--canvas-dark); border-color: var(--canvas-dark); color: #ffffff; }
-    .gate-on .gate-final .btn-secondary-dark { background-color: transparent; border-color: var(--ink); color: var(--ink); }
-    .gate-on .gate-final .btn-secondary-dark:hover { background-color: var(--sand); }
-
-    /* HERO WITH SILENT FULL-BLEED VIDEO (HERO_MODE 'video') */
+    /* HERO WITH SILENT FULL-BLEED VIDEO */
     .hero-band {
       position: relative;
       overflow: hidden;
@@ -228,7 +190,7 @@ function getHomeSpecificStyles() {
     .join-inner p { margin-top: 28px; font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, 0.86); max-width: 38ch; }
     .join-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 36px; }
     .join-actions .btn { min-height: 48px; padding: 12px 26px; font-size: 16px; }
-    .join-gate { position: absolute; z-index: -1; right: 0; bottom: 0; width: 72%; height: 100%; object-fit: cover; object-position: 50% 100%; -webkit-mask-image: linear-gradient(90deg, transparent 10%, #000 54%), linear-gradient(180deg, transparent 0%, #000 34%); mask-image: linear-gradient(90deg, transparent 10%, #000 54%), linear-gradient(180deg, transparent 0%, #000 34%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+    .join-net { position: absolute; z-index: -1; right: 0; top: 0; width: 66%; height: 100%; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); }
 
     /* MOTION: content is fully visible without JavaScript or with reduced motion */
     .cut { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0.12em 0 0.16em; margin: -0.12em 0 -0.16em; }
@@ -250,7 +212,7 @@ function getHomeSpecificStyles() {
       .count-grid, .job-grid, .portal-split, .two-col-tables { grid-template-columns: 1fr; }
       .job-grid .property-row, .job-grid .property-feature { grid-column: 1; grid-row: auto; }
       .join-band { display: block; min-height: 0; padding-bottom: 0; }
-      .join-gate { position: static; display: block; width: 100%; height: auto; margin-top: 24px; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 34%); mask-image: linear-gradient(180deg, transparent 0%, #000 34%); }
+      .join-net { position: static; display: block; width: 100%; height: 300px; margin-top: 16px; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 40%); mask-image: linear-gradient(180deg, transparent 0%, #000 40%); }
     }
 
     @media (max-width: 768px) {
@@ -258,11 +220,6 @@ function getHomeSpecificStyles() {
       .hero-band { padding: calc(var(--head-h, 200px) + 40px) 0 104px; }
       .hero-atmospheric-scrim { background: linear-gradient(0deg, rgba(8, 16, 28, 0.88) 0%, rgba(8, 16, 28, 0.5) 60%, rgba(8, 16, 28, 0.75) 100%); }
       .hero-cta-row .btn, .join-actions, .join-actions .btn { width: 100%; }
-      .gate-on .gate-scene { height: 360vh; }
-      .gate-foot p { font-size: 17px; }
-      .gate-words span:nth-child(1) { left: 18px; top: 34%; }
-      .gate-words span:nth-child(2) { right: 18px; top: 50%; }
-      .gate-words span:nth-child(3) { left: 18px; top: 66%; }
       .property-row { flex-direction: column; align-items: flex-start; gap: 12px; }
       .property-tags { justify-content: flex-start; }
       .portal-link { padding: 28px 0; }
@@ -281,33 +238,6 @@ const heroActions = () => `
                   <a href="/applications" class="btn btn-secondary-dark">Başvurular</a>`
                     : '<a href="/register" class="btn btn-on-dark">Kayıt Ol</a>'}
                 </div>`;
-
-function renderGateHero() {
-  return `
-          <!-- GATE SCENE: frames of the campus video follow the scroll -->
-          <section class="gate-scene" id="gateScene" data-frames="${GATE_FRAMES}">
-            <div class="gate-stage">
-              <picture>
-                <source media="(max-width: 768px)" srcset="/images/gate/m/00.webp">
-                <img class="gate-still" src="/images/gate/w/00.webp" alt="İstanbul Üniversitesi Beyazıt ana kapısı" fetchpriority="high">
-              </picture>
-              <canvas class="gate-canvas" aria-hidden="true"></canvas>
-              <div class="gate-veil"></div>
-              <div class="gate-light"></div>
-              <div class="gate-words" aria-hidden="true"><span>Mezun.</span><span>Öğrenci.</span><span>Kariyer.</span></div>
-              <div class="gate-cue"><span>Kaydırarak kapıdan girin</span><a href="#portal-sayilari">Sahneyi geç</a></div>
-              <div class="gate-final">
-                <div class="container">
-                  <h1 class="gate-title">Mezun, öğrenci ve kariyer köprüsü.</h1>
-                  <div class="gate-foot">
-                    <p>Türkiye'nin ilk üniversitesinde bilişim ve yönetim vizyonunu geleceğe taşıyoruz. İlanlar, başvurular ve akademik ağ tek platformda.</p>
-                    ${heroActions()}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>`;
-}
 
 function renderVideoHero() {
   return `
@@ -440,12 +370,11 @@ const HomeView = {
       <body>
         <script>
           document.body.classList.add('nav-over');
-          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData)) document.documentElement.classList.add('gate-on');
         </script>
         ${MintlifyTheme.renderHeader('home')}
 
         <main class="page-main">
-          ${HERO_MODE === 'video' ? renderVideoHero() : renderGateHero()}
+          ${renderVideoHero()}
 
           <!-- LIVE COUNTS -->
           <section class="section-band band-night" id="portal-sayilari" aria-label="Portal sayıları">
@@ -559,7 +488,7 @@ const HomeView = {
                 ${joinHtml}
               </div>
             </div>
-            <img class="join-gate" src="/images/iu_kapi_gece.webp" alt="" loading="lazy">
+            <canvas class="join-net" aria-hidden="true"></canvas>
           </section>` : ''}
         </main>
 
@@ -605,121 +534,13 @@ const HomeView = {
               const head = document.querySelector('.promo-banner').offsetHeight + document.querySelector('.top-nav').offsetHeight;
               document.documentElement.style.setProperty('--head-h', head + 'px');
             }
-            const scene = document.getElementById('gateScene');
-            const gateOn = !!scene && document.documentElement.classList.contains('gate-on');
-            function sceneLength() { return Math.max(1, scene.offsetHeight - window.innerHeight); }
             function headState() {
-              const limit = gateOn ? sceneLength() * 0.635 : (scene ? scene.offsetHeight - 120 : 40);
-              document.body.classList.toggle('nav-over', window.scrollY < limit);
+              document.body.classList.toggle('nav-over', window.scrollY < 40);
             }
             measureHead();
             window.addEventListener('resize', measureHead);
             window.addEventListener('scroll', headState, { passive: true });
             headState();
-
-            // Gate scene: scroll position picks the frame, neighbours are blended
-            if (gateOn) {
-              const canvas = scene.querySelector('.gate-canvas');
-              const ctx = canvas.getContext('2d', { alpha: false });
-              const veil = scene.querySelector('.gate-veil');
-              const light = scene.querySelector('.gate-light');
-              const words = Array.from(scene.querySelectorAll('.gate-words span'));
-              const cue = scene.querySelector('.gate-cue');
-              const finale = scene.querySelector('.gate-final');
-              const total = Number(scene.dataset.frames);
-              const folder = window.matchMedia('(max-width: 768px)').matches ? 'm' : 'w';
-              const frames = new Array(total);
-              const ramp = function(v, a, b) { return Math.min(1, Math.max(0, (v - a) / (b - a))); };
-              let shown = 0;
-              let running = false;
-              let drawn = '';
-
-              function load(i) {
-                return new Promise(function(done) {
-                  const img = new Image();
-                  img.onload = function() { frames[i] = img; drawn = ''; wake(); done(); };
-                  img.onerror = done;
-                  img.src = '/images/gate/' + folder + '/' + String(i).padStart(2, '0') + '.webp';
-                });
-              }
-              // Coarse pass first so an early scroll already has pictures
-              const order = [];
-              [0, 8, 4, 2, 1].forEach(function(step) {
-                if (!step) { order.push(0); return; }
-                for (let i = 0; i < total; i += step) if (order.indexOf(i) < 0) order.push(i);
-              });
-              if (order.indexOf(total - 1) < 0) order.push(total - 1);
-              (function next(lane) {
-                if (!order.length) return;
-                load(order.shift()).then(function() { next(lane); });
-                if (lane === 0) { next(1); next(2); next(3); }
-              })(0);
-
-              function nearest(i) {
-                for (let d = 0; d < total; d += 1) {
-                  if (frames[i - d]) return i - d;
-                  if (frames[i + d]) return i + d;
-                }
-                return -1;
-              }
-              function paint(img, alpha) {
-                const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
-                const w = img.naturalWidth * scale;
-                const h = img.naturalHeight * scale;
-                ctx.globalAlpha = alpha;
-                ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-              }
-              function size() {
-                const ratio = Math.min(window.devicePixelRatio || 1, 2048 / Math.max(1, canvas.clientWidth), 2);
-                canvas.width = Math.round(canvas.clientWidth * ratio);
-                canvas.height = Math.round(canvas.clientHeight * ratio);
-                drawn = '';
-              }
-              function draw(pos) {
-                const base = Math.floor(pos);
-                const a = nearest(base);
-                if (a < 0) return;
-                const mix = a === base && frames[base + 1] ? pos - base : 0;
-                const key = a + ':' + mix.toFixed(2);
-                if (key === drawn) return;
-                drawn = key;
-                paint(frames[a], 1);
-                if (mix > 0.02) paint(frames[base + 1], mix);
-              }
-              function scenePos() { return Math.min(1, Math.max(0, (window.scrollY - scene.offsetTop) / sceneLength())); }
-              function tick() {
-                const goal = scenePos();
-                shown += (goal - shown) * 0.16;
-                if (Math.abs(goal - shown) < 0.0006) shown = goal;
-                draw(ramp(shown, 0, 0.7) * (total - 1));
-                const fade = ramp(shown, 0.46, 0.55);
-                words.forEach(function(word, i) {
-                  const start = 0.06 + i * 0.12;
-                  const t = ramp(shown, start, start + 0.1);
-                  word.style.opacity = String(t * (1 - fade));
-                  word.style.transform = 'translateY(' + ((1 - t) * 48).toFixed(1) + 'px)';
-                });
-                veil.style.opacity = String(ramp(shown, 0.04, 0.14) * (1 - ramp(shown, 0.42, 0.54)));
-                cue.style.opacity = String(1 - ramp(shown, 0.02, 0.08));
-                cue.style.visibility = shown > 0.08 ? 'hidden' : 'visible';
-                light.style.opacity = String(ramp(shown, 0.6, 0.67));
-                scene.style.setProperty('--edge', String(1 - ramp(shown, 0.48, 0.58)));
-                const end = ramp(shown, 0.7, 0.84);
-                finale.style.opacity = String(end);
-                finale.style.transform = 'translateY(' + ((1 - end) * 56).toFixed(1) + 'px)';
-                finale.style.pointerEvents = end > 0.6 ? 'auto' : 'none';
-                if (shown !== goal) requestAnimationFrame(tick); else running = false;
-              }
-              function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
-              finale.addEventListener('focusin', function() {
-                if (scenePos() < 0.9) window.scrollTo({ top: scene.offsetTop + sceneLength(), behavior: 'instant' });
-              });
-              shown = scenePos();
-              size();
-              window.addEventListener('scroll', wake, { passive: true });
-              window.addEventListener('resize', function() { size(); wake(); });
-              wake();
-            }
 
             // The video's own "İstanbul Üniversitesi" title shot (about 11.3-14.3 s) is skipped:
             // the clip cuts from the arch shot straight to the tower, without darkening the hero
@@ -812,6 +633,176 @@ const HomeView = {
                 document.getElementById('mintlifyJobFeed').classList.toggle('no-feature', !feature || feature.style.display === 'none');
                 document.getElementById('jobFeedEmpty').hidden = shown > 0 || rows.length === 0;
               });
+            });
+          })();
+
+          // Closing band: gold member network that assembles into "YBS"; every few seconds a member flies in
+          (function() {
+            const canvas = document.querySelector('.join-net');
+            if (!canvas) return;
+            const band = canvas.closest('.join-band');
+            const ctx = canvas.getContext('2d');
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const GOLD = '201, 162, 75';
+            const JOIN_EVERY = 2200;
+            const LETTER_NODES = 300;
+            const DRIFT_NODES = 26;
+            let w = 0, h = 0, step = 10, reach = 18, nodes = [], visible = false, running = false, last = 0, nextJoin = 0, pointer = null;
+            function rand(a, b) { return a + Math.random() * (b - a); }
+            function edgePoint() {
+              const side = Math.floor(Math.random() * 4);
+              return side === 0 ? { x: -20, y: rand(0, h) } : side === 1 ? { x: w + 20, y: rand(0, h) } : side === 2 ? { x: rand(0, w), y: -20 } : { x: rand(0, w), y: h + 20 };
+            }
+            // Sample the letters: fill "YBS" on a hidden canvas and keep grid points that land on ink
+            function letterPoints() {
+              const stacked = getComputedStyle(canvas).position === 'static';
+              const boxW = stacked ? w * 0.86 : Math.min(w * 0.6, h * 1.4);
+              const off = document.createElement('canvas');
+              off.width = Math.ceil(w);
+              off.height = Math.ceil(h);
+              const o = off.getContext('2d');
+              const family = getComputedStyle(document.documentElement).getPropertyValue('--font-display') || 'Georgia, serif';
+              let size = 100;
+              o.font = '700 ' + size + 'px ' + family;
+              size = Math.min(size * boxW / o.measureText('YBS').width, h * 0.62);
+              o.font = '700 ' + size + 'px ' + family;
+              o.textAlign = 'center';
+              o.textBaseline = 'middle';
+              o.fillStyle = '#000';
+              o.fillText('YBS', stacked ? w / 2 : w * 0.6, h / 2);
+              const data = o.getImageData(0, 0, off.width, off.height).data;
+              let ink = 0;
+              for (let i = 3; i < data.length; i += 16) if (data[i] > 128) ink += 4;
+              step = Math.max(5, Math.sqrt(ink / LETTER_NODES));
+              reach = step * 1.9;
+              const points = [];
+              for (let y = step / 2; y < off.height; y += step) {
+                for (let x = step / 2; x < off.width; x += step) {
+                  const jx = x + rand(-0.3, 0.3) * step;
+                  const jy = y + rand(-0.3, 0.3) * step;
+                  const at = (Math.round(jy) * off.width + Math.round(jx)) * 4 + 3;
+                  if (data[at] > 128) points.push({ x: jx, y: jy });
+                }
+              }
+              return points;
+            }
+            function build(scatter) {
+              const ratio = Math.min(window.devicePixelRatio || 1, 2);
+              w = canvas.clientWidth;
+              h = canvas.clientHeight;
+              canvas.width = Math.round(w * ratio);
+              canvas.height = Math.round(h * ratio);
+              ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+              nodes = letterPoints().map(function(home) {
+                const start = scatter ? { x: rand(0, w), y: rand(0, h) } : home;
+                return { hx: home.x, hy: home.y, x: start.x, y: start.y, r: rand(1.1, 2.2), phase: rand(0, 6.3), born: -1e9 };
+              });
+              for (let i = 0; i < DRIFT_NODES; i += 1) {
+                nodes.push({ drift: true, x: rand(0, w), y: rand(0, h), vx: rand(-0.16, 0.16), vy: rand(-0.16, 0.16), r: rand(0.9, 1.6), born: -1e9 });
+              }
+            }
+            function move(now, dt) {
+              nodes.forEach(function(n) {
+                if (n.drift) {
+                  n.x += n.vx * dt;
+                  n.y += n.vy * dt;
+                  if (n.x < 0 || n.x > w) n.vx *= -1;
+                  if (n.y < 0 || n.y > h) n.vy *= -1;
+                } else {
+                  const tx = n.hx + Math.sin(now / 1400 + n.phase) * step * 0.22;
+                  const ty = n.hy + Math.cos(now / 1700 + n.phase) * step * 0.22;
+                  n.x += (tx - n.x) * Math.min(1, 0.045 * dt);
+                  n.y += (ty - n.y) * Math.min(1, 0.045 * dt);
+                }
+                if (pointer) {
+                  const dx = n.x - pointer.x;
+                  const dy = n.y - pointer.y;
+                  const d = Math.hypot(dx, dy) || 1;
+                  if (d < 80) {
+                    n.x += (dx / d) * (80 - d) * 0.12 * dt;
+                    n.y += (dy / d) * (80 - d) * 0.12 * dt;
+                  }
+                }
+              });
+            }
+            function draw(now) {
+              ctx.clearRect(0, 0, w, h);
+              nodes.forEach(function(n) { n.young = Math.max(0, 1 - (now - n.born) / 2600); });
+              ctx.lineWidth = 1;
+              for (let i = 0; i < nodes.length; i += 1) {
+                const a = nodes[i];
+                for (let j = i + 1; j < nodes.length; j += 1) {
+                  const b = nodes[j];
+                  const span = a.drift || b.drift ? reach * 3 : reach;
+                  const d = Math.hypot(a.x - b.x, a.y - b.y);
+                  if (d > span) continue;
+                  const alpha = (1 - d / span) * (a.drift || b.drift ? 0.22 : 0.7) * (1 + 1.4 * Math.max(a.young, b.young));
+                  ctx.strokeStyle = 'rgba(' + GOLD + ',' + alpha.toFixed(3) + ')';
+                  ctx.beginPath();
+                  ctx.moveTo(a.x, a.y);
+                  ctx.lineTo(b.x, b.y);
+                  ctx.stroke();
+                }
+              }
+              nodes.forEach(function(n) {
+                ctx.fillStyle = 'rgba(' + GOLD + ',' + (n.drift ? 0.5 : 0.9) + ')';
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.r + n.young * 1.4, 0, Math.PI * 2);
+                ctx.fill();
+                if (n.young > 0) {
+                  ctx.strokeStyle = 'rgba(' + GOLD + ',' + (n.young * 0.7).toFixed(3) + ')';
+                  ctx.beginPath();
+                  ctx.arc(n.x, n.y, n.r + (1 - n.young) * 22, 0, Math.PI * 2);
+                  ctx.stroke();
+                }
+              });
+            }
+            function tick(now) {
+              if (!visible) { running = false; return; }
+              const dt = last ? Math.min(3, (now - last) / 16.7) : 1;
+              last = now;
+              if (now > nextJoin) {
+                const n = nodes[Math.floor(Math.random() * (nodes.length - DRIFT_NODES))];
+                if (n) { const from = edgePoint(); n.x = from.x; n.y = from.y; n.born = now; }
+                nextJoin = now + JOIN_EVERY;
+              }
+              move(now, dt);
+              draw(now);
+              requestAnimationFrame(tick);
+            }
+            function start() {
+              if (still || running || !visible) return;
+              running = true;
+              last = 0;
+              nextJoin = performance.now() + 2400;
+              requestAnimationFrame(tick);
+            }
+            const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+            fontsReady.then(function() {
+              build(!still);
+              draw(performance.now());
+              let resizeTimer = 0;
+              window.addEventListener('resize', function() {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(function() { build(false); draw(performance.now()); }, 150);
+              });
+              if (still) return;
+              band.addEventListener('pointermove', function(event) {
+                const box = canvas.getBoundingClientRect();
+                const x = event.clientX - box.left;
+                const y = event.clientY - box.top;
+                pointer = x >= 0 && y >= 0 && x <= box.width && y <= box.height ? { x: x, y: y } : null;
+              });
+              band.addEventListener('pointerleave', function() { pointer = null; });
+              if ('IntersectionObserver' in window) {
+                new IntersectionObserver(function(entries) {
+                  visible = entries[0].isIntersecting;
+                  start();
+                }, { threshold: 0.25 }).observe(canvas);
+              } else {
+                visible = true;
+                start();
+              }
             });
           })();
         </script>
