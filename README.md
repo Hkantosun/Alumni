@@ -7,6 +7,7 @@
 
 - [About the Project](#-about-the-project)
 - [Who Uses This System](#-who-uses-this-system)
+- [Key Features](#-key-features)
 - [The One-Command Rule](#-the-one-command-rule)
 - [API Documentation & Swagger UI](#-api-documentation--swagger-ui)
 - [Tech Stack](#-tech-stack)
@@ -16,11 +17,10 @@
 - [Database Migrations, Factories & Seeds](#-database-migrations-factories--seeds)
 - [MVC & Application Layers Architecture](#-mvc--application-layers-architecture)
 - [External / Outbound Services (Mailing)](#-external--outbound-services-mailing)
+- [Other External Services (Redis, Cloudinary, OAuth)](#-other-external-services-redis-cloudinary-oauth)
 - [Authentication & Authorization (RBAC)](#-authentication--authorization-rbac)
 - [Middleware & Guardian Architecture](#-middleware--guardian-architecture)
 - [Logging System & Error Tracking](#-logging-system--error-tracking)
-- [Core Requirements](#-core-requirements-defined-by-the-instructor)
-- [Additional Features](#-additional-features-developer-choice)
 - [Project Philosophy](#-project-philosophy)
 - [Developer Notes](#-developer-notes)
 
@@ -49,36 +49,27 @@ By bringing these three groups together, the system aims to provide an integrate
 | **Academic Staff** | Faculty and advisors | Department, title/position, courses or students supervised |
 
 ---
-🌟 Key Features
+## 🌟 Key Features
 
-The platform is designed to go beyond simple record-keeping and act as a communication bridge between alumni, current students, and academic staff.
+The platform acts as a bridge between alumni, current students and academic staff of İstanbul Üniversitesi İktisat Fakültesi (YBS, İktisat, Ekonometri, Maliye, İşletme).
 
-👤 Profile & Records
-User registration and login for alumni, students, and academic staff (with role-based access)
-Editable personal profiles (contact info, department, graduation year/expected graduation year, job/position)
-Search and filter users by department, graduation year, role, or job title
+### ✅ Available now
+- **Accounts:** registration and login for alumni, students and academic staff with role-based access; e-mail verification and password reset (Mailtrap); GitHub and Google sign-in.
+- **Profiles (`/users/:id`):** identity header, about, education/career facts, contact and CV; the owner edits the profile, photo and PDF CV on the same page.
+- **Community (`/users`):** alumni by graduation year, students by entry year, and key academic staff of each department; search, department and mentor filters.
+- **Jobs & internships (`/job-postings`):** postings per department; alumni and academic staff publish them with their own screening questions.
+- **Applications:** students and alumni apply on the site in four steps (contact, CV, the posting's questions, cover letter); applicants and posters follow the status on `/applications`.
+- **Mentorship:** students send mentorship requests to alumni who offer mentoring; alumni accept or reject them on the dashboard.
+- **Announcements (`/announcements`):** pinned items, category filter, search, grouped by month; academic staff and admins publish them.
+- **Dashboard & admin panel (React):** a role-specific workspace on `/dashboard`; on `/admin`, admins manage users (role, active, verified), departments, announcements, job postings and application statuses.
 
-💬 Communication & Networking
-Direct messaging between alumni and current students (e.g. for mentorship or advice)
-Ability for students to reach out to alumni working in a specific company or field
-Discussion boards / comment sections for department- or topic-based conversations
-Notification system for new messages or connection requests
+### 🗺️ Planned
+- Direct messaging between alumni and students, and notifications for new messages
+- Department or topic discussion boards
+- Event pages with RSVP (the `events` and `event_rsvps` tables and seed data already exist)
+- Alumni statistics for academic staff (employment rate, popular industries)
 
-🤝 Mentorship & Career Support
-Alumni can offer mentorship to current students
-Alumni can share job openings, internships, or career opportunities
-Students can browse alumni by industry/company for networking purposes
-
-📅 Events & Announcements
-Academic staff or admins can post events (career days, alumni meetups, seminars)
-Alumni and students can view and RSVP to upcoming events
-
-📊 Admin / Academic Staff Panel
-Academic staff can view statistics about alumni (e.g. employment rate, popular industries)
-Manage/approve new user registrations
-Manage department and event data
-
-The exact scope of these features can be adjusted based on the instructor's core requirements and available development time — the list above represents the intended full feature set of the platform.
+---
 
 ## ⚙️ The One-Command Rule
 
@@ -217,9 +208,11 @@ Comprehensive database schema and relational entity specifications are documente
 
 Visual identity and layout rules are documented in **[`brand.md`](./brand.md)**, the single source of truth:
 
-- **Colors:** white canvas, navy (`#1b3a5c`), sparing gold (`#c9a24b`).
-- **Typography:** `Cinzel` for the logo only, `Source Serif 4` for all headings, `Inter` for everything else.
-- **Home page:** silent campus video (`videos/kampus.mp4`, git-ignored: `main(1).mov` from 10.1 s on), counters, sliding filter and a wide Beyazıt Tower photo. The scroll-driven gate scene stays in `homeView.js` (`HERO_MODE = 'gate'`); its frames are rendered from the 3D model in `docs/gate-model/`.
+- **Colors:** ivory page (`#f7f2e8`), sand sections (`#efe7d8`), night-navy bands (`#0d1b2e`), navy for actions (`#1b3a5c`) and sparing gold (`#c9a24b`).
+- **Typography:** `Cinzel` for the logo only, `Source Serif 4` for all headings and large numbers, `Inter` for everything else.
+- **Style:** thin rules instead of cards and shadows, large serif headings, no emoji or decorative icons.
+- **Home page:** silent campus video (`videos/kampus.mp4`, git-ignored: `main(1).mov` from 10.1 s on; the clip's own title shot is skipped), counters, sliding filter, the latest announcements and a wide Beyazıt Tower photo. The closing panel band is shown to admins only; visitors get a sign-up band. `HERO_MODE = 'video'` in `homeView.js`; the scroll-driven gate scene (`'gate'`) stays in the code, its frames rendered from the 3D model in `docs/gate-model/`.
+- **Page layouts** (announcements, job postings, application form, community, profile) are described in section 5 of `brand.md`; photo credits are listed there too.
 
 ---
 
@@ -305,8 +298,8 @@ The **Alumni Tracking System** follows a layered **Model-View-Controller (MVC)**
 +------------------------+ +----------------------+ +-------------------------+
 |  3. MODEL LAYER        | |  4. VIEW LAYER       | |  5. OUTBOUND SERVICES   |
 |  (models/ + db/)       | |  (views/)            | |  (services/ + utils/)   |
-|  PostgreSQL 16 Pool    | |  HTML Views (brand)   | |  Mailing (SMTP / API)   |
-|  Transactional CRUD    | |  JSON API & Swagger  | |  Session Crypto & Logs  |
+|  PostgreSQL 16 Pool    | |  HTML Views (brand)   | |  Mailtrap, Cloudinary,  |
+|  Transactional CRUD    | |  JSON API & Swagger  | |  OAuth, Redis, Logs     |
 +------------------------+ +----------------------+ +-------------------------+
 ```
 
@@ -316,9 +309,9 @@ The **Alumni Tracking System** follows a layered **Model-View-Controller (MVC)**
 |---|---|---|
 | **1. Presentation / View Layer** | `backend/src/views/` (`mintlifyTheme.js`, `homeView.js`, `authViews.js`, `dashboardViews.js`, `adminViews.js`, `*Views.js`) | Renders HTML templates, dynamic role-based navigation, JSON payloads, and Swagger UI (`/api/swagger`). |
 | **2. Routing Layer** | `backend/src/routes/` (`authRoutes.js`, `dashboardRoutes.js`, `adminRoutes.js`, `api*Routes.js`, `*Routes.js`) | Maps direct and nested (`mergeParams: true`) HTTP paths to middlewares and controllers. |
-| **3. Middleware & Guardian Layer** | `backend/src/middlewares/` (`loggerMiddleware.js`, `authMiddleware.js`, `notFoundGuardian.js`, `serverErrorGuardian.js`) | Handles traffic logging, cookie/Bearer authentication, RBAC & ownership guards, 404 redirection, and global 5xx error recovery. |
+| **3. Middleware & Guardian Layer** | `backend/src/middlewares/` (`loggerMiddleware.js`, `authMiddleware.js`, `accessMiddleware.js`, `rateLimitMiddleware.js`, `notFoundGuardian.js`, `serverErrorGuardian.js`) | Handles traffic logging, cookie/Bearer authentication, RBAC & ownership guards, rate limiting, 404 redirection, and global 5xx error recovery. |
 | **4. Controller Layer** | `backend/src/controllers/` (`authController.js`, `dashboardController.js`, `adminController.js`, `api*Controller.js`, `*Controller.js`) | Validates incoming payloads, enforces domain rules, coordinates models and outbound services, and selects HTML vs JSON responses. |
-| **5. Outbound Services & Utilities** | `backend/src/services/` *(mailing)* & `backend/src/utils/` (`sessionAuth.js`, `fileLogger.js`) | Encapsulates third-party / outbound integrations (transactional email delivery), HMAC/scrypt session crypto, and disk logging. |
+| **5. Outbound Services & Utilities** | `backend/src/services/` (`mailService.js`, `cloudinaryService.js`, `oauthService.js`, `redisService.js`) & `backend/src/utils/` (`sessionAuth.js`, `permissions.js`, `fileLogger.js`, ...) | Encapsulates outbound integrations (Mailtrap e-mail, Cloudinary uploads, GitHub/Google OAuth, Redis cache), permission rules, HMAC/scrypt session crypto, and disk logging. |
 | **6. Model / Data Access Layer** | `backend/src/models/` (`userModel.js`, `departmentModel.js`, `jobPostingModel.js`, `applicationModel.js`, `announcementModel.js`) | Executes parameterized PostgreSQL queries and multi-table transactions via `pg` connection pool. |
 | **7. Persistence & Infrastructure** | `backend/src/db/`, `docker-compose.yml`, `logs/` | PostgreSQL 16 schema, versioned migrations, factories, seeders, and host-mounted log volumes. |
 
@@ -453,7 +446,7 @@ Alumni/
 | **`backend/src/routes/apiApplicationRoutes.js`** | **Router** | Express Router (`mergeParams: true`) mapping direct `/api/applications` and nested `/api/job-postings/:jobPostingId/applications`, `/api/users/:userId/applications`. |
 | **`backend/src/routes/applicationRoutes.js`** | **Router** | Express Router (`mergeParams: true`) mapping direct `/applications` and nested web routes. |
 | **`backend/src/index.js`** | **Entry Point** | Initializes Express server, configures Swagger UI OpenAPI specs, and mounts router modules. |
-| **`docker-compose.yml`** | **Infrastructure & Database** | Manages PostgreSQL database container (`alumni_db`) and backend container (`alumni_backend`). |
+| **`docker-compose.yml`** | **Infrastructure & Database** | Manages the backend (`alumni_backend`), PostgreSQL (`alumni_db`) and Redis (`alumni_redis`) containers. |
 | **`backend/package.json`** | **Infrastructure & Dependencies** | Configures dependencies for Express routing, PostgreSQL client (`pg`), and Swagger UI. |
 | **`backend/Dockerfile`** | **Infrastructure** | Containerizes the Express controller and API server environment. |
 | **`backend/src/db/migrate.js`** | **Database Migration Runner** | Executes and rolls back versioned SQL migrations (`001` to `009`). |
@@ -469,33 +462,40 @@ Alumni/
 
 Outbound integrations are isolated in a dedicated **Service Layer** (`backend/src/services/`) so controllers remain decoupled from third-party transport libraries and external network failures never break core database transactions.
 
-### 1. 📧 Mailing Service Architecture (`mailService.js`)
-The mailing service follows a **provider-agnostic adapter pattern**:
-- **Local Development / Testing:** Supports console/log preview or containerized SMTP catchers (e.g., **Mailpit** / **MailHog**) so emails can be inspected safely without sending real messages.
-- **Production Providers:** Pluggable transport via **SMTP (Nodemailer)** or transactional HTTP APIs (**Resend**, **SendGrid**, **Postmark**).
-- **Non-Blocking & Resilient Dispatch:** Emails are dispatched asynchronously after the PostgreSQL transaction commits. Delivery errors are caught and written to `logs/error.logs` via `fileLogger.js` without rolling back user actions.
+### 1. 📧 Mailing Service (`mailService.js`)
+- E-mails are sent through the **Mailtrap HTTP API**: the Sandbox API (`MAILTRAP_MODE=sandbox`, messages land in a test inbox) or the live Sending API (`MAILTRAP_MODE=live`).
+- In live mode, `MAILTRAP_DEMO_REDIRECT_TO` sends every message to one address, for demos without a verified sending domain.
+- Delivery errors are written to `logs/error.logs` via `fileLogger.js` and do not undo the user's action.
 
-### 2. 🔔 Transactional Email Triggers
+### 2. 🔔 E-mails the portal sends
 
-| Domain Event | Trigger Route / Controller | Recipient(s) | Purpose |
+| Event | Route | Recipient | Content |
 |---|---|---|---|
-| **User Registration** | `POST /register` (`authController`) | Newly registered user | Welcome email & account verification link (`users.is_verified`). |
-| **Mentorship Request Created** | `POST /dashboard/mentorship-request` | Target Alumni Mentor | Notifies mentor of a new student mentorship request. |
-| **Mentorship Request Responded** | `POST /dashboard/mentorship-requests/:id/respond` | Requesting Student | Sends `accepted` / `rejected` status update from mentor. |
-| **Job Application Submitted** | `POST /applications` / nested route | Applicant & Job Poster | Confirms submission to applicant and alerts the job owner. |
-| **Application Status Changed** | `POST /admin/applications/:id/status` | Applicant | Notifies candidate (`under_review`, `accepted`, `rejected`). |
-| **Admin Account Updates** | `POST /admin/users/:id/role` / `toggle-active` | Target User | Informs user of role promotion or account activation/suspension. |
+| **Registration** | `POST /register` | New user | Verification link and 6-digit code (`users.is_verified`) |
+| **Verification resent** | `POST /resend-verification` | User | New verification link and code |
+| **Password reset** | `POST /forgot-password` | User | Password reset link |
 
 ### 3. ⚙️ Configuration (`.env`)
 ```env
-MAIL_PROVIDER=smtp                  # smtp | resend | sendgrid | console
-MAIL_FROM="İÜ YBS Portal <no-reply@alumni.edu>"
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=your_smtp_user
-SMTP_PASS=your_smtp_password
+MAILTRAP_MODE=sandbox              # sandbox | live
+MAILTRAP_API_TOKEN=your_mailtrap_api_token
+MAILTRAP_INBOX_ID=your_sandbox_inbox_id
+MAILTRAP_DEMO_REDIRECT_TO=
+MAIL_FROM_EMAIL=hello@demomailtrap.co
+MAIL_FROM_NAME=IU YBS Mezun Portali
 ```
+
+---
+
+## 🔌 Other External Services (Redis, Cloudinary, OAuth)
+
+| Service | File | What it does | `.env` |
+|---|---|---|---|
+| **Redis 7** (`alumni_redis`) | `redisService.js`, `rateLimitMiddleware.js` | Caches the home page data (`cache:home:data`) and limits login, registration and password-reset attempts | `REDIS_HOST`, `REDIS_PORT` (set in `docker-compose.yml`) |
+| **Cloudinary** | `cloudinaryService.js` | Stores profile photos and PDF CVs; without keys, files are saved under `public/uploads/` | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+| **GitHub & Google OAuth 2.0** | `oauthService.js` | "GitHub / Google ile giriş yap" on the login page, protected by a `state` cookie; accounts are linked by e-mail | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+
+> ⚠️ Files saved under `public/uploads/` (when Cloudinary is not configured) can be opened by anyone who knows the URL. Configure Cloudinary before storing real CVs.
 
 ---
 
@@ -518,7 +518,8 @@ The platform implements full-stack authentication, session management, and Role-
 ### 3. 🧭 Role-Based Navigation, User Pages & Admin Panel
 - **Dynamic Role Navigation (`mintlifyTheme.js`):** Header links adapt automatically to the signed-in user's role (`guest`, `student`, `alumni`, `academic_staff`, `admin`) using `AsyncLocalStorage` (`sessionAuth.js`).
 - **Role-Specific Workspace (`GET /dashboard`):** Tailored tools per role — Mentorship request hub & applications for `student`; incoming mentorship approval & job postings for `alumni`; quick announcement publishing for `academic_staff`; and direct admin shortcut for `admin`.
-- **Admin Control Panel (`GET /admin`):** Protected by `authenticate`, `checkAccountStatus()`, and `authorize('admin')`, allowing admins to manage user roles, active/verified status, departments, announcements, job postings, and application statuses.
+- **Admin Control Panel (`GET /admin`, React):** Protected by `authenticate`, `checkAccountStatus()`, and `authorize('admin')`; data comes from `/api/panel/admin`. Admins manage user roles, active/verified status, departments, announcements (including pinning), job postings, and application statuses.
+- **Permission rules (`utils/permissions.js`):** One set of pure functions decides who may apply, publish a posting, see an application or edit a profile; routes (`accessMiddleware.js`), controllers and views all use it, so a button is shown only when the server will accept the request.
 
 ---
 
