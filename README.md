@@ -143,13 +143,22 @@ Interactive OpenAPI (Swagger UI) documentation is available at:
 | **GET / POST** | `/login` | Login interface & HMAC-SHA256 `HttpOnly` session cookie issuance |
 | **GET / POST** | `/logout` | Session termination & cookie clearing |
 | **GET** | `/me` | Authenticated redirect to current user's profile |
-| **GET** | `/dashboard` | Role-specific user workspace (`student`, `alumni`, `academic_staff`, `admin`) |
-| **GET** | `/admin` | Protected Admin Panel (`admin` role required) |
+| **GET** | `/api/panel/dashboard` | JSON data for the React dashboard (authenticated; role-specific) |
+| **GET** | `/api/panel/admin` | JSON data for the React admin panel (`admin` role required, otherwise `403`) |
+| **GET** | `/dashboard` | Role-specific user workspace (`student`, `alumni`, `academic_staff`, `admin`) — **React panel** |
+| **GET** | `/admin` | Protected Admin Panel (`admin` role required) — **React panel** |
 | **GET** | `/departments` | Departments web listing (Direct Web Page) |
 | **GET** | `/departments/:departmentId/job-postings` | Jobs for department (**Nested Web Page**) |
 | **GET** | `/job-postings` | Job postings web listing (Direct Web Page) |
+| **GET / POST** | `/job-postings/:id/apply` | Step-by-step application form: contact, CV (profile CV or PDF upload), the posting's screening questions, cover letter (`student` / `alumni` only) |
 | **GET** | `/users/:userId/job-postings` | Jobs by user (**Nested Web Page**) |
 | **GET** | `/applications` | Applications web listing (Direct Web Page) |
+| **GET** | `/applications/:id` | Application detail: phone, CV link and the answers to the screening questions |
+| **GET** | `/announcements` | Announcements: pinned items first, category filter, search, grouped by month |
+| **GET** | `/announcements/:id` | Announcement detail with other recent announcements |
+| **GET** | `/users` | Community directory: alumni, students and key academic staff per department |
+| **GET** | `/users/:id` | Profile page; the owner (or an admin) edits it in the same page |
+| **POST** | `/profile/settings`, `/profile/avatar`, `/profile/resume` | Save profile fields, upload a profile photo, upload a PDF CV |
 | **GET** | `/job-postings/:jobPostingId/applications` | Applications for job (**Nested Web Page**) |
 | **GET** | `/users/:userId/applications` | Applications by user (**Nested Web Page**) |
 | **GET** | `/Hello` | Hello World greeting |
@@ -172,8 +181,10 @@ Interactive OpenAPI (Swagger UI) documentation is available at:
 - Full relational persistence active via `pg` connection pool; CRUD interfaces query PostgreSQL tables directly as specified in `ddd.md`
 
 ### Frontend
-- **HTML5 & CSS3**
-- **Bootstrap / Tailwind CSS** for responsive, modern UI styling
+- **React + Vite panel** in `frontend/` serves `/dashboard` and `/admin`, with Tailwind CSS and [ShitUI](https://shitui.in) components; it reads data from `/api/panel/*`
+- **Server-rendered views** (`backend/src/views/`, styled by `mintlifyTheme.js`) serve every other page
+- The panel follows the colours in [`brand.md`](./brand.md)
+- After pulling these changes, the first run needs `docker compose up --build` so the image builds the panel
 
 ### DevOps & Tooling
 - **Docker & Docker Compose** — containerization of services, required for the one-command startup rule
@@ -204,23 +215,17 @@ Comprehensive database schema and relational entity specifications are documente
 
 ## 🎨 Brand & Design Guidelines (`brand.md`)
 
-Visual identity, color palette, typography, logo monogram (`İÜ✦`), and UI layout guidelines are documented in **[`brand.md`](./brand.md)**:
+Visual identity and layout rules are documented in **[`brand.md`](./brand.md)**, the single source of truth:
 
-- 🏛️ **Institutional Identity:** Blending Istanbul University's 1453 heritage with modern MIS aesthetics.
-- 🎨 **Color System:** Deep Midnight (`#070a12`), İÜ Burgundy (`#800020`), İÜ Gold (`#d4af37`), Tech Cyan (`#38bdf8`), and CTA Coral (`#e86034`).
-- ✒️ **Typography:** `Cinzel` serif for institutional display titles and `Inter` sans-serif for clean UI readability.
-- 🧭 **Navigation & Layout:** Minimalist `72px` sticky glassmorphic header and high-contrast responsive dark-mode cards.
+- **Colors:** white canvas, navy (`#1b3a5c`), sparing gold (`#c9a24b`).
+- **Typography:** `Cinzel` for the logo only, `Source Serif 4` for all headings, `Inter` for everything else.
+- **Home page:** silent campus video (`videos/kampus.mp4`, git-ignored: `main(1).mov` from 10.1 s on), counters, sliding filter and a wide Beyazıt Tower photo. The scroll-driven gate scene stays in `homeView.js` (`HERO_MODE = 'gate'`); its frames are rendered from the 3D model in `docs/gate-model/`.
 
 ---
 
 ## 🌿 UI Design System (`DESIGN.md`)
 
-The web interface design system across every page is standardized and protected in **[`DESIGN.md`](./DESIGN.md)** (adopted from the Mintlify design specification) and enforced centrally via `backend/src/views/mintlifyTheme.js`:
-
-- 🎨 **Dual-Mode & Surface Tokens:** Crisp `#ffffff` light canvas (`--canvas`), `#f7f7f7` subtle surface (`--surface`), `#e5e5e5` 1px hairlines (`--hairline`), `#0a0a0a` black pill CTAs (`--primary`), and signature Mintlify green (`#00d4a4`, `--brand-green`) for accent CTAs and focus rings.
-- 🎬 **Atmospheric Hero + Video Preservation:** Full-bleed silent looping Beyazıt Gate campus video paired with Mintlify's `#1a3d4a → #2d5a4f` atmospheric scrim and floating `hero-product-mockup`.
-- ✒️ **Typography:** `Inter` across UI prose/headings paired with `Geist Mono` for inline tags, IDs, and API code blocks (`#1c1c1e`).
-- 🧩 **Consistent Page-by-Page Coverage:** Applied uniformly across `/home`, `/users`, `/departments`, `/job-postings`, `/applications`, `/announcements`, `/about`, and `/404` (`notFoundView.js`).
+**[`DESIGN.md`](./DESIGN.md)** maps the brand rules to the code that applies them (`mintlifyTheme.js`, `utilityStyles.js`, and the React panel).
 
 ---
 
@@ -229,7 +234,7 @@ The web interface design system across every page is standardized and protected 
 The project includes an enterprise-grade database migration and seeding workflow configured for PostgreSQL 16:
 
 ### 1. ⚡ Migrations (`backend/src/db/migrations/`)
-Seven versioned migrations manage schema evolution idempotently with transactional `up` and `down` rollback capabilities:
+Nine versioned migrations manage schema evolution idempotently with transactional `up` and `down` rollback capabilities:
 - `001_create_departments.js`: Academic departments table
 - `002_create_users.js`: Core users authentication & roles table
 - `003_create_profile_extensions.js`: 1:1 profile extensions (`alumni_profiles`, `student_profiles`, `academic_profiles`)
@@ -237,12 +242,16 @@ Seven versioned migrations manage schema evolution idempotently with transaction
 - `005_create_mentorship_requests.js`: Student-alumni mentorship connections
 - `006_create_events_and_announcements.js`: Events, RSVPs, and system announcements
 - `007_create_indexes.js`: Performance optimization indexes
+- `008_create_applications.js`: Job & internship applications
+- `009_add_application_questions.js`: `job_postings.questions` (screening questions, JSONB), `applications.answers` (JSONB) and `applications.contact_phone`
 
 ### 2. 🏭 Factories (`backend/src/db/factories/index.js`)
 Programmatic model factories generate realistic, domain-specific mock entities (Turkish names, university departments, tech companies, job titles, dates).
 
 ### 3. 🌱 Seeders (`backend/src/db/seed.js`)
 Populates the database with consistent test data (5 departments, 21 users across all 4 roles, profiles, work histories, job postings, mentorship requests, events with RSVPs, announcements).
+- Job postings come from `backend/src/data/jobPostings.js`: 15 postings, three per department (YBS, İktisat, Ekonometri, Maliye, İşletme), each with its own screening questions. `backend/src/db/jobPostingSeed.js` inserts them; run on its own it replaces all postings.
+- Announcements come from `backend/src/data/announcements.js`; key academic staff shown on `/users` come from `backend/src/data/academicStaff.js` (profile links and photos from İstanbul Üniversitesi's public profile pages).
 
 ### 🛠️ Migration & Seeding CLI Commands:
 ```bash
@@ -260,6 +269,12 @@ docker exec -it alumni_backend npm run db:seed:clean
 
 # Run complete database setup (migrate + clean seed)
 docker exec -it alumni_backend npm run db:setup
+
+# Replace only the job postings with the department postings in src/data/jobPostings.js
+docker exec -it alumni_backend npm run db:seed:jobs
+
+# Run the unit tests (permissions, application form, panel)
+cd backend && npm test
 ```
 
 ---
@@ -290,7 +305,7 @@ The **Alumni Tracking System** follows a layered **Model-View-Controller (MVC)**
 +------------------------+ +----------------------+ +-------------------------+
 |  3. MODEL LAYER        | |  4. VIEW LAYER       | |  5. OUTBOUND SERVICES   |
 |  (models/ + db/)       | |  (views/)            | |  (services/ + utils/)   |
-|  PostgreSQL 16 Pool    | |  Mintlify HTML Views | |  Mailing (SMTP / API)   |
+|  PostgreSQL 16 Pool    | |  HTML Views (brand)   | |  Mailing (SMTP / API)   |
 |  Transactional CRUD    | |  JSON API & Swagger  | |  Session Crypto & Logs  |
 +------------------------+ +----------------------+ +-------------------------+
 ```
@@ -299,7 +314,7 @@ The **Alumni Tracking System** follows a layered **Model-View-Controller (MVC)**
 
 | Layer | Directory / Files | Core Responsibility |
 |---|---|---|
-| **1. Presentation / View Layer** | `backend/src/views/` (`mintlifyTheme.js`, `homeView.js`, `authViews.js`, `dashboardViews.js`, `adminViews.js`, `*Views.js`) | Renders Mintlify-styled HTML templates, dynamic role-based navigation, JSON payloads, and Swagger UI (`/api/swagger`). |
+| **1. Presentation / View Layer** | `backend/src/views/` (`mintlifyTheme.js`, `homeView.js`, `authViews.js`, `dashboardViews.js`, `adminViews.js`, `*Views.js`) | Renders HTML templates, dynamic role-based navigation, JSON payloads, and Swagger UI (`/api/swagger`). |
 | **2. Routing Layer** | `backend/src/routes/` (`authRoutes.js`, `dashboardRoutes.js`, `adminRoutes.js`, `api*Routes.js`, `*Routes.js`) | Maps direct and nested (`mergeParams: true`) HTTP paths to middlewares and controllers. |
 | **3. Middleware & Guardian Layer** | `backend/src/middlewares/` (`loggerMiddleware.js`, `authMiddleware.js`, `notFoundGuardian.js`, `serverErrorGuardian.js`) | Handles traffic logging, cookie/Bearer authentication, RBAC & ownership guards, 404 redirection, and global 5xx error recovery. |
 | **4. Controller Layer** | `backend/src/controllers/` (`authController.js`, `dashboardController.js`, `adminController.js`, `api*Controller.js`, `*Controller.js`) | Validates incoming payloads, enforces domain rules, coordinates models and outbound services, and selects HTML vs JSON responses. |
@@ -334,18 +349,27 @@ Alumni/
         │   ├── migrate.js       # Transactional migration runner with rollback capability
         │   ├── schema.sql       # Pure PostgreSQL DDL generated from ddd.md
         │   ├── seed.js          # Factory-driven database seeder
+        │   ├── jobPostingSeed.js # Inserts the department job postings (npm run db:seed:jobs)
         │   ├── factories/       # Entity factories (User, Department, Profiles, Events, etc.)
         │   │   └── index.js
-        │   └── migrations/      # Versioned migration steps (001 to 007 with up/down)
+        │   └── migrations/      # Versioned migration steps (001 to 009 with up/down)
+        ├── data/                # Seed content: jobPostings.js, announcements.js, academicStaff.js
         ├── middlewares/         # Express custom middleware layer
         │   ├── authMiddleware.js      # [Middleware] authenticate, checkAccountStatus, authorize, requireOwnership
+        │   ├── accessMiddleware.js    # [Middleware] Route guards (signedIn, canApply, canCreateJob, jobOwner, ...)
         │   ├── loggerMiddleware.js    # [Middleware] Terminal request logger with ANSI colored status codes
         │   ├── notFoundGuardian.js    # [Middleware] 404 Guardian catching invalid routes and redirecting to /404
         │   └── serverErrorGuardian.js # [Middleware] 5xx Guardian global error handler with explicit reasons
         ├── services/            # Outbound / external service adapters
-        │   └── mailService.js         # [Out Service] Transactional email adapter (SMTP / Resend / SendGrid)
+        │   ├── mailService.js         # [Out Service] Transactional email adapter (SMTP / Resend / SendGrid)
+        │   ├── cloudinaryService.js   # [Out Service] Avatar & PDF CV uploads (Cloudinary, local fallback)
+        │   ├── oauthService.js        # [Out Service] GitHub & Google OAuth 2.0 sign-in
+        │   └── redisService.js        # [Out Service] Redis cache & rate limiting
         ├── utils/               # Utility helper modules
         │   ├── sessionAuth.js         # [Utility] HMAC-SHA256 cookie signing & AsyncLocalStorage user context
+        │   ├── permissions.js         # [Utility] Who may do what; shared by routes, controllers and views
+        │   ├── applicationForm.js     # [Utility] Reads screening questions and validates applications
+        │   ├── returnTo.js            # [Utility] Returns a visitor to the page they wanted after signing in
         │   └── fileLogger.js          # [Utility] Asynchronous file logger persisting to logs/error.logs
         ├── models/              # Data model abstractions (PostgreSQL connected)
         │   ├── userModel.js         # [Model] PostgreSQL User Model querying users table via db pool
@@ -354,7 +378,7 @@ Alumni/
         │   ├── jobPostingModel.js   # [Model] PostgreSQL Job Posting Model (direct + nested relationship queries)
         │   └── applicationModel.js  # [Model] PostgreSQL Application Model (direct + nested relationship queries)
         ├── views/               # Presentation and HTML rendering templates
-        │   ├── mintlifyTheme.js     # [View] Shared Mintlify design tokens, dynamic role-based header & footer
+        │   ├── mintlifyTheme.js     # [View] Shared design tokens, dynamic role-based header & footer
         │   ├── homeView.js          # [View] Istanbul University YBS home and about page view
         │   ├── authViews.js         # [View] Registration & Login HTML views
         │   ├── dashboardViews.js    # [View] Role-specific user workspace (/dashboard)
@@ -362,6 +386,8 @@ Alumni/
         │   ├── notFoundView.js      # [View] Generic 404 Error Page view with reasons and navigation
         │   ├── userViews.js         # [View] User Views module (renderUserListPage, etc.)
         │   ├── announcementViews.js # [View] Announcement Views module (renderAnnouncementListPage, etc.)
+        │   ├── announcementShared.js # [View] Announcement row shared by /announcements and the home page
+        │   ├── applyViews.js        # [View] Step-by-step job application form
         │   ├── departmentViews.js   # [View] Department Views module (renderDepartmentListPage, etc.)
         │   ├── jobPostingViews.js   # [View] Job Posting Views module (direct & nested views)
         │   └── applicationViews.js  # [View] Application Views module (direct & nested views)
@@ -378,7 +404,9 @@ Alumni/
         │   ├── apiJobPostingController.js    # [Controller] REST API Controller for /api/job-postings (direct & nested)
         │   ├── jobPostingController.js       # [Controller] Web Controller for /job-postings HTML pages (direct & nested)
         │   ├── apiApplicationController.js   # [Controller] REST API Controller for /api/applications (direct & nested)
-        │   └── applicationController.js      # [Controller] Web Controller for /applications HTML pages (direct & nested)
+        │   ├── applicationController.js      # [Controller] Web Controller for /applications HTML pages (direct & nested)
+        │   ├── applyController.js            # [Controller] /job-postings/:id/apply form and submission
+        │   └── profileController.js          # [Controller] /profile settings, avatar & CV uploads
         └── routes/              # Express Router definitions
             ├── authRoutes.js            # [Router] /register, /login, /logout, /me
             ├── dashboardRoutes.js       # [Router] Authenticated /dashboard workspace routes
@@ -428,7 +456,7 @@ Alumni/
 | **`docker-compose.yml`** | **Infrastructure & Database** | Manages PostgreSQL database container (`alumni_db`) and backend container (`alumni_backend`). |
 | **`backend/package.json`** | **Infrastructure & Dependencies** | Configures dependencies for Express routing, PostgreSQL client (`pg`), and Swagger UI. |
 | **`backend/Dockerfile`** | **Infrastructure** | Containerizes the Express controller and API server environment. |
-| **`backend/src/db/migrate.js`** | **Database Migration Runner** | Executes and rolls back versioned SQL migrations (`001` to `007`). |
+| **`backend/src/db/migrate.js`** | **Database Migration Runner** | Executes and rolls back versioned SQL migrations (`001` to `009`). |
 | **`backend/src/db/factories/`** | **Test Data Factories** | Entity mock factories producing consistent domain data for all models. |
 | **`backend/src/db/seed.js`** | **Database Seeder** | Populates database with structured test records (departments, users, profiles, jobs, events). |
 | **`.env`** | **Configuration** | Local environment file (git-ignored) containing database credentials and ports. |

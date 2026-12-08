@@ -13,6 +13,9 @@ const DepartmentModel = require('../models/departmentModel');
 const UserModel = require('../models/userModel');
 const ApplicationModel = require('../models/applicationModel');
 const JobPostingViews = require('../views/jobPostingViews');
+const { isApplicant } = require('../utils/permissions');
+const { getCurrentUser } = require('../utils/sessionAuth');
+const { readQuestions } = require('../utils/applicationForm');
 
 const JobPostingController = {
   /**
@@ -34,27 +37,29 @@ const JobPostingController = {
         currentUser = await UserModel.getById(userId);
       }
 
-      const [jobPostings, departments, users, allApplications] = await Promise.all([
+      const [jobPostings, departments, allApplications] = await Promise.all([
         JobPostingModel.getAll({ departmentId, userId }),
         DepartmentModel.getAll(),
-        UserModel.getAll(),
         ApplicationModel.getAll()
       ]);
 
-      // Calculate application count for each job posting
+      // Application count per posting, and the viewer's own application so the list can link to it
+      const viewer = getCurrentUser();
       const appCountMap = {};
+      const myApplicationMap = {};
       allApplications.forEach(a => {
         appCountMap[a.job_posting_id] = (appCountMap[a.job_posting_id] || 0) + 1;
+        if (viewer && Number(a.applicant_user_id) === Number(viewer.id)) myApplicationMap[a.job_posting_id] = a.id;
       });
       jobPostings.forEach(j => {
         j.applicationsCount = appCountMap[j.id] || 0;
+        j.myApplicationId = myApplicationMap[j.id] || null;
       });
 
       const html = JobPostingViews.renderJobPostingListPage(jobPostings, {
         departments,
         currentDepartment,
         currentUser,
-        users,
         isNested: Boolean(departmentId || userId)
       });
 
@@ -71,17 +76,20 @@ const JobPostingController = {
   async renderJobPostingDetail(req, res) {
     try {
       const jobId = req.params.id;
-      const [job, applications, users] = await Promise.all([
+      const [job, applications] = await Promise.all([
         JobPostingModel.getById(jobId),
-        ApplicationModel.getByJobPostingId(jobId),
-        UserModel.getAll()
+        ApplicationModel.getByJobPostingId(jobId)
       ]);
 
       if (!job) {
         return res.status(404).send('İlan bulunamadı.');
       }
 
-      const html = JobPostingViews.renderJobPostingDetailPage(job, { applications, users });
+      const html = JobPostingViews.renderJobPostingDetailPage(job, {
+        applications,
+        user: req.user,
+        myApplication: applications.find(a => isApplicant(req.user, a)) || null
+      });
       res.send(html);
     } catch (err) {
       console.error('Error in renderJobPostingDetail:', err);
@@ -95,17 +103,16 @@ const JobPostingController = {
   async renderEditForm(req, res) {
     try {
       const jobId = req.params.id;
-      const [job, departments, users] = await Promise.all([
+      const [job, departments] = await Promise.all([
         JobPostingModel.getById(jobId),
-        DepartmentModel.getAll(),
-        UserModel.getAll()
+        DepartmentModel.getAll()
       ]);
 
       if (!job) {
         return res.status(404).send('Düzenlenecek ilan bulunamadı.');
       }
 
-      const html = JobPostingViews.renderEditForm(job, departments, users);
+      const html = JobPostingViews.renderEditForm(job, departments);
       res.send(html);
     } catch (err) {
       console.error('Error in renderEditForm:', err);
@@ -118,10 +125,10 @@ const JobPostingController = {
    */
   async createJobPosting(req, res) {
     try {
-      const { title, company, location, job_type, department_id, posted_by_user_id, application_link, description } = req.body;
+      const { title, company, location, job_type, department_id, application_link, description } = req.body;
 
-      if (!title || !company || !posted_by_user_id || !description) {
-        return res.status(400).send('Lütfen gerekli alanları (başlık, şirket, kullanıcı ID, açıklama) doldurun.');
+      if (!title || !company || !description) {
+        return res.status(400).send('Lütfen gerekli alanları (başlık, şirket, açıklama) doldurun.');
       }
 
       const newJob = await JobPostingModel.create({
@@ -130,9 +137,10 @@ const JobPostingController = {
         location,
         job_type,
         department_id: department_id || null,
-        posted_by_user_id,
+        posted_by_user_id: req.user.id,
         application_link,
-        description
+        description,
+        questions: readQuestions(req.body)
       });
 
       // Redirect to newly created job detail page
@@ -149,7 +157,10 @@ const JobPostingController = {
   async updateJobPosting(req, res) {
     try {
       const jobId = req.params.id;
-      await JobPostingModel.update(jobId, req.body);
+      // The form does not carry the expiry date or the active flag, so only the sent fields change
+      const updates = { ...req.body };
+      if (req.body.questions_form === '1') updates.questions = readQuestions(req.body);
+      await JobPostingModel.patch(jobId, updates);
       res.redirect(`/job-postings/${jobId}`);
     } catch (err) {
       console.error('Error in updateJobPosting action:', err);

@@ -96,6 +96,26 @@ const UserModel = {
   },
 
   /**
+   * Everyone with the public profile fields shown in the directory.
+   */
+  async getDirectory() {
+    const { rows } = await db.query(`
+      SELECT u.id, u.email, u.role, u.first_name, u.last_name, u.profile_image_url, u.is_active,
+             d.name AS department, COALESCE(ap.graduation_year, sp.enrollment_year) AS year,
+             ap.current_job_title AS job, ap.current_company AS company, ap.current_city AS city,
+             COALESCE(ap.available_for_mentorship, FALSE) AS mentor,
+             sp.interests, ac.academic_title AS title, ac.research_areas AS research
+      FROM users u
+      LEFT JOIN alumni_profiles ap ON ap.user_id = u.id AND u.role = 'alumni'
+      LEFT JOIN student_profiles sp ON sp.user_id = u.id AND u.role = 'student'
+      LEFT JOIN academic_profiles ac ON ac.user_id = u.id AND u.role = 'academic_staff'
+      LEFT JOIN departments d ON d.id = COALESCE(ap.department_id, sp.department_id, ac.department_id)
+      ORDER BY u.first_name COLLATE "tr-x-icu", u.last_name COLLATE "tr-x-icu";
+    `);
+    return rows.map(r => ({ ...r, name: `${r.first_name || ''} ${r.last_name || ''}`.trim() || r.email }));
+  },
+
+  /**
    * Find a user by their unique ID.
    */
   async getById(id) {

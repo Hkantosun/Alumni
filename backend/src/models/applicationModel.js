@@ -15,11 +15,14 @@ function formatApplicationRow(row) {
     job_posting_id: row.job_posting_id,
     jobTitle: row.job_title,
     jobCompany: row.job_company,
+    job_owner_id: row.job_owner_id,
     applicant_user_id: row.applicant_user_id,
     applicantName: row.applicant_name || (row.applicant_first_name ? `${row.applicant_first_name} ${row.applicant_last_name}`.trim() : null),
     applicantEmail: row.applicant_email,
     resume_url: row.resume_url,
     cover_letter: row.cover_letter,
+    contact_phone: row.contact_phone || null,
+    answers: Array.isArray(row.answers) ? row.answers : [],
     status: row.status,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -44,9 +47,9 @@ const ApplicationModel = {
     const sortDirection = order.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
 
     let query = `
-      SELECT a.id, a.job_posting_id, a.applicant_user_id, a.resume_url, a.cover_letter,
+      SELECT a.id, a.job_posting_id, a.applicant_user_id, a.resume_url, a.cover_letter, a.contact_phone, a.answers,
              a.status, a.created_at, a.updated_at,
-             jp.title AS job_title, jp.company AS job_company,
+             jp.title AS job_title, jp.company AS job_company, jp.posted_by_user_id AS job_owner_id,
              u.first_name AS applicant_first_name, u.last_name AS applicant_last_name, u.email AS applicant_email
       FROM applications a
       LEFT JOIN job_postings jp ON a.job_posting_id = jp.id
@@ -98,9 +101,9 @@ const ApplicationModel = {
     if (isNaN(numId)) return null;
 
     const query = `
-      SELECT a.id, a.job_posting_id, a.applicant_user_id, a.resume_url, a.cover_letter,
+      SELECT a.id, a.job_posting_id, a.applicant_user_id, a.resume_url, a.cover_letter, a.contact_phone, a.answers,
              a.status, a.created_at, a.updated_at,
-             jp.title AS job_title, jp.company AS job_company,
+             jp.title AS job_title, jp.company AS job_company, jp.posted_by_user_id AS job_owner_id,
              u.first_name AS applicant_first_name, u.last_name AS applicant_last_name, u.email AS applicant_email
       FROM applications a
       LEFT JOIN job_postings jp ON a.job_posting_id = jp.id
@@ -115,12 +118,12 @@ const ApplicationModel = {
   /**
    * Create a new application.
    */
-  async create({ job_posting_id, applicant_user_id, resume_url, cover_letter, status = 'pending' }) {
+  async create({ job_posting_id, applicant_user_id, resume_url, cover_letter, status = 'pending', contact_phone = null, answers = [] }) {
     const query = `
       INSERT INTO applications (
-        job_posting_id, applicant_user_id, resume_url, cover_letter, status
+        job_posting_id, applicant_user_id, resume_url, cover_letter, status, contact_phone, answers
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING *;
     `;
 
@@ -129,7 +132,9 @@ const ApplicationModel = {
       parseInt(applicant_user_id, 10),
       resume_url ? resume_url.trim() : null,
       cover_letter ? cover_letter.trim() : null,
-      status || 'pending'
+      status || 'pending',
+      contact_phone ? String(contact_phone).trim() : null,
+      JSON.stringify(Array.isArray(answers) ? answers : [])
     ]);
 
     return this.getById(rows[0].id);

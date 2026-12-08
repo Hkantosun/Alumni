@@ -2,6 +2,7 @@ const express = require('express');
 // mergeParams: true allows inheriting :jobPostingId and :userId from parent routers
 const router = express.Router({ mergeParams: true });
 const ApiApplicationController = require('../controllers/apiApplicationController');
+const { signedIn, adminOnly, canApply, viewApplication, updateApplication } = require('../middlewares/accessMiddleware');
 
 /**
  * REST API Routes for Application resources
@@ -12,21 +13,21 @@ const ApiApplicationController = require('../controllers/apiApplicationControlle
  */
 
 // GET / - List applications (direct or filtered by nested jobPostingId / userId)
-router.get('/', ApiApplicationController.getApplications);
+router.get('/', signedIn, ApiApplicationController.getApplications);
 
 // POST / - Create application (inherits jobPostingId / userId if nested)
-router.post('/', ApiApplicationController.createApplication);
+router.post('/', canApply, ApiApplicationController.createApplication);
 
 // GET /:id - Get specific application by ID
-router.get('/:id', ApiApplicationController.getApplicationById);
+router.get('/:id', viewApplication, ApiApplicationController.getApplicationById);
 
 // PUT /:id - Full update application
-router.put('/:id', ApiApplicationController.updateApplication);
+router.put('/:id', updateApplication, ApiApplicationController.updateApplication);
 
 // PATCH /:id - Partial update application
-router.patch('/:id', ApiApplicationController.patchApplication);
+router.patch('/:id', updateApplication, ApiApplicationController.patchApplication);
 
 // DELETE /:id - Delete application
-router.delete('/:id', ApiApplicationController.deleteApplication);
+router.delete('/:id', adminOnly, ApiApplicationController.deleteApplication);
 
 module.exports = router;

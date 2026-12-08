@@ -38,8 +38,11 @@ const DepartmentController = {
         return res.status(404).send('Bölüm bulunamadı.');
       }
 
-      const jobPostings = await JobPostingModel.getByDepartmentId(departmentId);
-      const html = DepartmentViews.renderDepartmentDetailPage(department, jobPostings);
+      const [jobPostings, departments] = await Promise.all([
+        JobPostingModel.getByDepartmentId(departmentId),
+        DepartmentModel.getAll()
+      ]);
+      const html = DepartmentViews.renderDepartmentDetailPage(department, jobPostings, departments);
       res.send(html);
     } catch (err) {
       console.error('Error in renderDepartmentDetail:', err);

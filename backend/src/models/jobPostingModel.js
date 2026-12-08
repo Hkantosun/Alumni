@@ -22,6 +22,7 @@ function formatJobPostingRow(row) {
     job_type: row.job_type,
     description: row.description,
     application_link: row.application_link,
+    questions: Array.isArray(row.questions) ? row.questions : [],
     is_active: Boolean(row.is_active),
     created_at: row.created_at,
     expires_at: row.expires_at,
@@ -49,7 +50,7 @@ const JobPostingModel = {
 
     let query = `
       SELECT jp.id, jp.posted_by_user_id, jp.department_id, jp.title, jp.company, jp.location,
-             jp.job_type, jp.description, jp.application_link, jp.is_active, jp.created_at, jp.expires_at,
+             jp.job_type, jp.description, jp.application_link, jp.questions, jp.is_active, jp.created_at, jp.expires_at,
              u.first_name AS poster_first_name, u.last_name AS poster_last_name, u.email AS poster_email,
              d.code AS department_code, d.name AS department_name
       FROM job_postings jp
@@ -108,7 +109,7 @@ const JobPostingModel = {
 
     const query = `
       SELECT jp.id, jp.posted_by_user_id, jp.department_id, jp.title, jp.company, jp.location,
-             jp.job_type, jp.description, jp.application_link, jp.is_active, jp.created_at, jp.expires_at,
+             jp.job_type, jp.description, jp.application_link, jp.questions, jp.is_active, jp.created_at, jp.expires_at,
              u.first_name AS poster_first_name, u.last_name AS poster_last_name, u.email AS poster_email,
              d.code AS department_code, d.name AS department_name
       FROM job_postings jp
@@ -124,13 +125,13 @@ const JobPostingModel = {
   /**
    * Create a new job posting.
    */
-  async create({ posted_by_user_id, department_id, title, company, location, job_type, description, application_link, is_active = true, expires_at }) {
+  async create({ posted_by_user_id, department_id, title, company, location, job_type, description, application_link, questions = [], is_active = true, expires_at }) {
     const query = `
       INSERT INTO job_postings (
         posted_by_user_id, department_id, title, company, location,
-        job_type, description, application_link, is_active, expires_at
+        job_type, description, application_link, is_active, expires_at, questions
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING *;
     `;
 
@@ -147,7 +148,8 @@ const JobPostingModel = {
       description ? description.trim() : '',
       application_link ? application_link.trim() : null,
       is_active !== undefined ? Boolean(is_active) : true,
-      expires_at ? new Date(expires_at) : null
+      expires_at ? new Date(expires_at) : null,
+      JSON.stringify(Array.isArray(questions) ? questions : [])
     ]);
 
     return this.getById(rows[0].id);
@@ -174,7 +176,8 @@ const JobPostingModel = {
           description = $6,
           application_link = $7,
           is_active = $8,
-          expires_at = $9
+          expires_at = $9,
+          questions = COALESCE($11::jsonb, questions)
       WHERE id = $10
       RETURNING *;
     `;
@@ -189,7 +192,9 @@ const JobPostingModel = {
       data.application_link ? data.application_link.trim() : null,
       data.is_active !== undefined ? Boolean(data.is_active) : true,
       data.expires_at ? new Date(data.expires_at) : null,
-      numId
+      numId,
+      // Questions stay as they are unless the caller sends a new list
+      Array.isArray(data.questions) ? JSON.stringify(data.questions) : null
     ]);
 
     if (rows.length === 0) return null;
@@ -215,7 +220,8 @@ const JobPostingModel = {
       description: updates.description !== undefined ? updates.description : current.description,
       application_link: updates.application_link !== undefined ? updates.application_link : current.application_link,
       is_active: updates.is_active !== undefined ? updates.is_active : current.is_active,
-      expires_at: updates.expires_at !== undefined ? updates.expires_at : current.expires_at
+      expires_at: updates.expires_at !== undefined ? updates.expires_at : current.expires_at,
+      questions: Array.isArray(updates.questions) ? updates.questions : undefined
     };
 
     return this.update(numId, merged);

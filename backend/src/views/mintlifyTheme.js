@@ -1,9 +1,18 @@
 /**
  * MintlifyTheme - Centralized Design System Module
- * Implements DESIGN.md (Mintlify Design Language) consistently across every page.
+ * Implements brand.md (ivory ground, night navy, sparing gold) consistently across every page.
  */
 
 const { getCurrentUser } = require('../utils/sessionAuth');
+const { UTILITY_STYLES } = require('./utilityStyles');
+
+// Portal logo (docs/logo/from_photo.py) beside the portal wordmark; dark grounds swap to the light file in CSS.
+function brandLockup(sub, large = false) {
+  return `<span class="brand-lockup${large ? ' brand-lockup-lg' : ''}">
+                <img class="brand-mark" src="/images/iu-ybs-logo.png" width="640" height="584" alt="">
+                <span class="brand-text"><span class="brand-name">YBS</span><span class="brand-sub">${sub}</span></span>
+              </span>`;
+}
 
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
@@ -37,8 +46,7 @@ function getNavItemsForUser(currentUser) {
     ],
     student: [
       { key: 'home', label: 'Ana Sayfa', href: '/home' },
-      { key: 'dashboard', label: 'Panelim', href: '/dashboard' },
-      { key: 'users', label: 'Mezunlar', href: '/users' },
+      { key: 'users', label: 'Topluluk', href: '/users' },
       { key: 'departments', label: 'Bölümler', href: '/departments' },
       { key: 'job-postings', label: 'İlanlar', href: '/job-postings' },
       { key: 'applications', label: 'Başvurularım', href: userId ? `/users/${userId}/applications` : '/applications' },
@@ -46,8 +54,7 @@ function getNavItemsForUser(currentUser) {
     ],
     alumni: [
       { key: 'home', label: 'Ana Sayfa', href: '/home' },
-      { key: 'dashboard', label: 'Panelim', href: '/dashboard' },
-      { key: 'users', label: 'Mezunlar', href: '/users' },
+      { key: 'users', label: 'Topluluk', href: '/users' },
       { key: 'departments', label: 'Bölümler', href: '/departments' },
       { key: 'job-postings', label: 'İlanlar', href: '/job-postings' },
       { key: 'my-jobs', label: 'İlanlarım', href: userId ? `/users/${userId}/job-postings` : '/job-postings' },
@@ -55,8 +62,7 @@ function getNavItemsForUser(currentUser) {
     ],
     academic_staff: [
       { key: 'home', label: 'Ana Sayfa', href: '/home' },
-      { key: 'dashboard', label: 'Panelim', href: '/dashboard' },
-      { key: 'users', label: 'Mezunlar', href: '/users' },
+      { key: 'users', label: 'Topluluk', href: '/users' },
       { key: 'departments', label: 'Bölümler', href: '/departments' },
       { key: 'job-postings', label: 'İlanlar', href: '/job-postings' },
       { key: 'applications', label: 'Başvurular', href: '/applications' },
@@ -64,8 +70,7 @@ function getNavItemsForUser(currentUser) {
     ],
     admin: [
       { key: 'home', label: 'Ana Sayfa', href: '/home' },
-      { key: 'dashboard', label: 'Panelim', href: '/dashboard' },
-      { key: 'users', label: 'Mezunlar', href: '/users' },
+      { key: 'users', label: 'Topluluk', href: '/users' },
       { key: 'departments', label: 'Bölümler', href: '/departments' },
       { key: 'job-postings', label: 'İlanlar', href: '/job-postings' },
       { key: 'applications', label: 'Başvurular', href: '/applications' },
@@ -81,43 +86,45 @@ const MintlifyTheme = {
 
   getBaseStyles() {
     return `
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400&family=Geist+Mono:wght@400;500&display=swap');
 
       :root {
-        /* DESIGN.md Mintlify Color Tokens */
-        --primary: #0a0a0a;
+        /* brand.md color tokens */
+        --primary: #14202e;
         --on-primary: #ffffff;
-        --brand-green: #00d4a4;
-        --brand-green-deep: #00b48a;
-        --brand-green-soft: #7cebcb;
-        --brand-tag: #3772cf;
-        --brand-warn: #c37d0d;
-        --brand-annotate: #1ba673;
-        --brand-error: #d45656;
-        --hero-sky-from: #87a8c8;
-        --hero-sky-to: #f5e9d8;
-        --hero-dark-from: #1a3d4a;
-        --hero-dark-to: #2d5a4f;
-        --testimonial-orange: #f55a3c;
-        --testimonial-orange-deep: #cc3a1f;
-        --canvas: #ffffff;
-        --canvas-dark: #0a0a0a;
-        --surface: #f7f7f7;
-        --surface-soft: #fafafa;
+        --brand-green: #1b3a5c;
+        --brand-green-deep: #122842;
+        --brand-green-soft: #e6edf4;
+        --brand-gold: #c9a24b;
+        --brand-tag: #2a5580;
+        --brand-warn: #8f5a06;
+        --brand-annotate: #12704d;
+        --brand-error: #b3261e;
+        --hero-dark-from: #0d1b2e;
+        --hero-dark-to: #122842;
+        --canvas: #f7f2e8;
+        --sand: #efe7d8;
+        --paper: #fffdf8;
+        --canvas-dark: #0d1b2e;
+        --surface: #efe7d8;
+        --surface-soft: #f3ecdf;
         --surface-code: #1c1c1e;
-        --hairline: #e5e5e5;
-        --hairline-soft: #ededed;
+        --hairline: #d9cfbd;
+        --field-line: #8f8571;
+        --hairline-soft: #e4dbca;
         --hairline-dark: #1f1f1f;
-        --ink: #0a0a0a;
+        --ink: #14202e;
         --charcoal: #1c1c1e;
         --slate: #3a3a3c;
-        --steel: #5a5a5c;
-        --stone: #888888;
-        --muted: #a8a8aa;
+        --steel: #56534d;
+        --stone: #5e5b54;
+        --muted: #5e5b54;
         --on-dark: #ffffff;
         --on-dark-muted: #b3b3b3;
 
         --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-title: 'Cinzel', Georgia, serif;
+        --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
         --font-mono: 'Geist Mono', 'SF Mono', Menlo, Consolas, monospace;
         --rounded-xs: 4px;
         --rounded-sm: 6px;
@@ -155,20 +162,37 @@ const MintlifyTheme = {
         overflow-x: hidden;
       }
 
+      :focus-visible {
+        outline: 2px solid var(--brand-green);
+        outline-offset: 2px;
+      }
+
+      .promo-banner :focus-visible,
+      .hero-band :focus-visible,
+      .metrics-section :focus-visible {
+        outline-color: #ffffff;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { transition: none !important; }
+      }
+
       .page-main {
         flex: 1;
       }
 
       .container {
-        max-width: 1280px;
+        max-width: 1440px;
         margin: 0 auto;
-        padding: 0 32px;
+        padding: 0 clamp(18px, 5vw, 80px);
       }
 
       .page-container {
-        max-width: 1200px;
-        margin: 40px auto 72px;
-        padding: 0 32px;
+        width: 100%;
+        max-width: 1440px;
+        margin: 56px auto 112px;
+        padding: 0 clamp(18px, 5vw, 80px);
       }
 
       /* TOP PROMO BANNER */
@@ -188,7 +212,7 @@ const MintlifyTheme = {
 
       .promo-pill {
         background-color: var(--brand-green);
-        color: var(--primary);
+        color: #ffffff;
         font-size: 11px;
         font-weight: 600;
         padding: 2px 8px;
@@ -209,17 +233,17 @@ const MintlifyTheme = {
         top: 0;
         z-index: 1000;
         height: 64px;
-        background-color: rgba(255, 255, 255, 0.92);
+        background-color: rgba(247, 242, 232, 0.94);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border-bottom: 1px solid var(--hairline-soft);
       }
 
       .top-nav-inner {
-        max-width: 1280px;
+        max-width: 1440px;
         height: 100%;
         margin: 0 auto;
-        padding: 0 24px;
+        padding: 0 clamp(18px, 5vw, 80px);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -244,21 +268,20 @@ const MintlifyTheme = {
         font-weight: 600;
         letter-spacing: -0.3px;
         flex-shrink: 0;
+        white-space: nowrap;
       }
 
-      .brand-leaf {
-        width: 26px;
-        height: 26px;
-        border-radius: var(--rounded-full);
-        background: linear-gradient(135deg, var(--brand-green) 0%, var(--brand-green-deep) 100%);
-        color: var(--primary);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: -0.3px;
-      }
+      .brand-lockup { display: inline-flex; align-items: center; gap: 10px; }
+      .brand-mark { width: auto; height: 48px; flex: none; display: block; }
+      .footer-region .brand-mark, .nav-over .brand-mark { content: url('/images/iu-ybs-logo-acik.png'); }
+      .brand-text { display: flex; align-items: center; gap: 10px; }
+      .brand-name { font-family: var(--font-title); font-size: 22px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+      .brand-sub { border-left: 1px solid currentColor; padding-left: 10px; font-size: 11px; font-weight: 500; letter-spacing: 0; line-height: 1.3; }
+      .brand-lockup-lg { gap: 18px; }
+      .brand-lockup-lg .brand-mark { height: 104px; }
+      .brand-lockup-lg .brand-text { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .brand-lockup-lg .brand-name { font-size: 40px; }
+      .brand-lockup-lg .brand-sub { border: 0; padding: 0; font-size: 14px; }
 
       .nav-links {
         display: flex;
@@ -323,7 +346,7 @@ const MintlifyTheme = {
         text-overflow: ellipsis;
       }
 
-      /* PILL BUTTONS (rounded-full universally per DESIGN.md) */
+      /* BUTTONS */
       .btn {
         display: inline-flex;
         align-items: center;
@@ -335,7 +358,7 @@ const MintlifyTheme = {
         line-height: 1.30;
         padding: 10px 20px;
         min-height: 38px;
-        border-radius: var(--rounded-full);
+        border-radius: var(--rounded-md);
         text-decoration: none;
         cursor: pointer;
         border: 1px solid transparent;
@@ -361,12 +384,12 @@ const MintlifyTheme = {
 
       .btn-accent-green {
         background-color: var(--brand-green);
-        color: var(--primary);
+        color: #ffffff;
         font-weight: 600;
       }
 
       .btn-accent-green:hover {
-        background-color: var(--brand-green-soft);
+        background-color: var(--brand-green-deep);
       }
 
       .btn-on-dark {
@@ -412,33 +435,33 @@ const MintlifyTheme = {
       }
 
       .btn-warn {
-        background-color: rgba(195, 125, 13, 0.1);
-        color: var(--brand-warn);
-        border-color: rgba(195, 125, 13, 0.28);
+        background-color: transparent;
+        color: var(--ink);
+        border-color: var(--hairline);
       }
 
       .btn-warn:hover {
-        background-color: rgba(195, 125, 13, 0.18);
+        background-color: var(--surface);
       }
 
       .btn-danger {
-        background-color: rgba(212, 86, 86, 0.1);
+        background-color: transparent;
         color: var(--brand-error);
-        border-color: rgba(212, 86, 86, 0.28);
+        border-color: rgba(179, 38, 30, 0.35);
       }
 
       .btn-danger:hover {
-        background-color: rgba(212, 86, 86, 0.18);
+        background-color: rgba(179, 38, 30, 0.08);
       }
 
       .btn-nested {
-        background-color: rgba(55, 114, 207, 0.1);
+        background-color: transparent;
         color: var(--brand-tag);
-        border-color: rgba(55, 114, 207, 0.25);
+        border-color: var(--hairline);
       }
 
       .btn-nested:hover {
-        background-color: rgba(55, 114, 207, 0.18);
+        background-color: var(--surface);
       }
 
       /* TYPOGRAPHY HELPERS */
@@ -452,57 +475,87 @@ const MintlifyTheme = {
       }
 
       .section-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        color: var(--brand-annotate);
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--steel);
         margin-bottom: 8px;
       }
 
       .page-header-block {
+        position: relative;
+        isolation: isolate;
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
-        gap: 16px;
+        gap: 24px 48px;
         flex-wrap: wrap;
-        margin-bottom: 28px;
-        padding-bottom: 20px;
-        border-bottom: 1px solid var(--hairline-soft);
+        margin-bottom: 0;
+        padding: clamp(64px, 8vw, 128px) 0 clamp(40px, 4.5vw, 72px);
+        color: #ffffff;
       }
 
+      /* Full-width night band behind list page headers */
+      .page-container:has(> .page-header-block) { margin-top: 0; }
+      .page-header-block::before {
+        content: '';
+        position: absolute;
+        z-index: -2;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 100vw;
+        transform: translateX(-50%);
+        background-color: var(--canvas-dark);
+      }
+      .page-header-block::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        bottom: 0;
+        right: calc(50% - 50vw);
+        width: min(58vw, 1100px);
+        background: url('/images/iu_kapi_gece.webp') 50% 38% / cover no-repeat;
+        opacity: 0.62;
+        -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 60%);
+        mask-image: linear-gradient(90deg, transparent 4%, #000 60%);
+      }
+      .page-header-block .page-title { color: #ffffff; }
+      .page-header-block .page-subtitle { color: rgba(255, 255, 255, 0.86); }
+      .page-header-block .btn { min-height: 46px; padding: 12px 22px; font-size: 15px; background-color: var(--brand-gold); border-color: var(--brand-gold); color: #14202e; }
+      .page-header-block .btn:hover { background-color: #dcb964; }
+      .page-header-block :focus-visible { outline-color: #ffffff; }
+
       .page-title {
-        font-size: 32px;
-        font-weight: 600;
-        line-height: 1.15;
-        letter-spacing: -0.6px;
+        font-family: var(--font-display);
+        font-size: clamp(36px, 4.8vw, 72px);
+        font-weight: 400;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
         color: var(--ink);
+        text-wrap: balance;
       }
 
       .page-subtitle {
-        font-size: 15px;
+        font-size: 17px;
+        line-height: 1.55;
         color: var(--steel);
-        margin-top: 6px;
+        margin-top: 14px;
+        max-width: 56ch;
       }
 
       /* CARDS & SURFACES */
       .card-base {
-        background-color: var(--canvas);
-        border: 1px solid var(--hairline);
-        border-radius: var(--rounded-lg);
-        padding: 24px;
-        margin-bottom: 24px;
+        padding: 0;
+        margin: 0 0 56px;
       }
 
       .card-feature {
-        background-color: var(--surface);
-        border: 1px solid var(--hairline);
+        background-color: var(--sand);
         border-radius: var(--rounded-lg);
-        padding: 24px;
-        margin-bottom: 24px;
+        padding: clamp(20px, 3vw, 40px);
+        margin-bottom: 56px;
       }
 
       .card-title-row {
@@ -517,28 +570,23 @@ const MintlifyTheme = {
       }
 
       .card-heading {
-        font-size: 18px;
-        font-weight: 600;
+        font-family: var(--font-display);
+        font-size: clamp(24px, 2.2vw, 32px);
+        font-weight: 400;
+        line-height: 1.15;
         color: var(--ink);
-        letter-spacing: -0.2px;
+        letter-spacing: -0.015em;
       }
 
       /* ROUTE INFO / CALLOUT BANNER */
       .route-info {
-        background-color: var(--surface-soft);
-        border: 1px solid var(--hairline);
-        border-left: 3px solid var(--brand-green);
+        background-color: var(--sand);
         border-radius: var(--rounded-md);
-        padding: 14px 18px;
-        margin-bottom: 20px;
-        font-size: 14px;
+        padding: 16px 20px;
+        margin-bottom: 24px;
+        font-size: 15px;
         color: var(--slate);
         line-height: 1.55;
-      }
-
-      .route-info.nested-banner {
-        border-left-color: var(--brand-tag);
-        background-color: rgba(55, 114, 207, 0.04);
       }
 
       /* BADGES & CODE */
@@ -554,98 +602,100 @@ const MintlifyTheme = {
       }
 
       .badge-type {
-        font-family: var(--font-mono);
-        font-size: 12px;
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
         background-color: var(--surface);
         color: var(--steel);
-        border: 1px solid var(--hairline-soft);
         border-radius: var(--rounded-sm);
-        padding: 2px 8px;
-        display: inline-block;
+        padding: 3px 9px;
       }
 
       .badge-tag {
-        font-size: 12px;
-        font-weight: 600;
-        background-color: rgba(55, 114, 207, 0.12);
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        background-color: rgba(27, 58, 92, 0.1);
         color: var(--brand-tag);
         border-radius: var(--rounded-sm);
-        padding: 2px 8px;
-        display: inline-block;
+        padding: 3px 9px;
       }
 
       .badge-green {
-        font-size: 12px;
-        font-weight: 600;
-        background-color: rgba(0, 212, 164, 0.16);
-        color: var(--brand-annotate);
-        border-radius: var(--rounded-full);
-        padding: 2px 10px;
         display: inline-block;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        background-color: rgba(27, 58, 92, 0.1);
+        color: var(--brand-green);
+        border-radius: var(--rounded-sm);
+        padding: 3px 9px;
       }
 
       .badge-warn {
-        font-size: 12px;
-        font-weight: 600;
-        background-color: rgba(195, 125, 13, 0.12);
-        color: var(--brand-warn);
-        border-radius: var(--rounded-full);
-        padding: 2px 10px;
         display: inline-block;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        background-color: rgba(143, 90, 6, 0.12);
+        color: #7d4e04;
+        border-radius: var(--rounded-sm);
+        padding: 3px 9px;
       }
 
       .badge-error {
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.4px;
-        text-transform: uppercase;
-        background-color: var(--brand-error);
-        color: var(--on-dark);
-        border-radius: var(--rounded-sm);
-        padding: 2px 6px;
         display: inline-block;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        background-color: rgba(179, 38, 30, 0.1);
+        color: #a3211a;
+        border-radius: var(--rounded-sm);
+        padding: 3px 9px;
       }
 
       /* STATS GRID */
       .stats-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        border: 1px solid var(--hairline);
-        border-radius: var(--rounded-lg);
-        background-color: var(--canvas);
-        margin-bottom: 24px;
-        overflow: hidden;
+        border-bottom: 1px solid var(--hairline);
+        margin-bottom: 56px;
       }
 
       .stat-card {
-        padding: 20px 22px;
+        padding: 32px 24px 32px 0;
         border-right: 1px solid var(--hairline);
       }
+
+      .stat-card + .stat-card { padding-left: 24px; }
 
       .stat-card:last-child {
         border-right: none;
       }
 
       .stat-label {
-        font-size: 12px;
-        font-weight: 500;
+        font-size: 15px;
+        font-weight: 400;
         color: var(--steel);
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
       }
 
       .stat-value {
-        font-size: 28px;
-        font-weight: 600;
+        font-family: var(--font-display);
+        font-size: clamp(44px, 4.6vw, 68px);
+        font-weight: 400;
+        line-height: 1;
         color: var(--ink);
-        letter-spacing: -0.6px;
-        margin-top: 4px;
+        letter-spacing: -0.03em;
+        font-variant-numeric: lining-nums;
+        margin-top: 10px;
         display: flex;
         align-items: center;
         gap: 8px;
       }
 
-      /* FORMS & INPUTS (DESIGN.md: 40px height, 8px radius, 2px solid #00d4a4 focus) */
+      /* FORMS & INPUTS (46px height, 8px radius, 2px solid #1b3a5c focus) */
       .form-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -653,13 +703,14 @@ const MintlifyTheme = {
       }
 
       .form-group {
+        min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
 
       .form-group label {
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 500;
         color: var(--charcoal);
       }
@@ -669,19 +720,19 @@ const MintlifyTheme = {
       .form-group textarea,
       .search-input {
         font-family: var(--font-sans);
-        background-color: var(--canvas);
+        background-color: var(--paper);
         color: var(--ink);
-        border: 1px solid var(--hairline);
+        border: 1px solid var(--field-line);
         border-radius: var(--rounded-md);
-        padding: 8px 12px;
-        font-size: 14px;
+        padding: 8px 14px;
+        font-size: 16px;
         transition: border-color 0.15s ease;
       }
 
       .form-group input,
       .form-group select,
       .search-input {
-        height: 40px;
+        height: 46px;
       }
 
       .form-group textarea {
@@ -700,10 +751,8 @@ const MintlifyTheme = {
 
       /* DATA TABLES (feature-comparison-table style) */
       .table-wrap {
-        border: 1px solid var(--hairline);
-        border-radius: var(--rounded-md);
         overflow-x: auto;
-        background-color: var(--canvas);
+        border-top: 1px solid var(--ink);
       }
 
       table {
@@ -713,21 +762,19 @@ const MintlifyTheme = {
       }
 
       th {
-        background-color: var(--surface-soft);
-        padding: 12px 16px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
+        padding: 14px 20px 14px 0;
+        font-size: 14px;
+        font-weight: 500;
         color: var(--steel);
         border-bottom: 1px solid var(--hairline);
+        white-space: nowrap;
       }
 
       td {
-        padding: 14px 16px;
-        font-size: 14px;
+        padding: 20px 20px 20px 0;
+        font-size: 15px;
         color: var(--charcoal);
-        border-bottom: 1px solid var(--hairline-soft);
+        border-bottom: 1px solid var(--hairline);
         vertical-align: middle;
       }
 
@@ -735,9 +782,10 @@ const MintlifyTheme = {
         border-bottom: none;
       }
 
-      tr:hover td {
-        background-color: var(--surface-soft);
-      }
+      td.action-cells { display: table-cell; white-space: nowrap; }
+      td.action-cells > * { display: inline-flex; margin-right: 6px; }
+      td.action-cells > :last-child { margin-right: 0; }
+      td:last-child { padding-right: 0; }
 
       .action-cells {
         display: flex;
@@ -757,31 +805,47 @@ const MintlifyTheme = {
       }
 
       .search-input {
-        background-color: var(--surface);
         min-width: 280px;
         flex: 1;
       }
 
+      /* SIGN-IN PAGES: form left, Beyazıt Tower right */
+      .auth-main { display: grid; grid-template-columns: minmax(0, 1fr); }
+      .auth-main > div { width: 100%; align-self: center; }
+      @media (min-width: 1100px) {
+        .auth-main { grid-template-columns: minmax(0, 1fr) 42%; }
+        .auth-main::after {
+          content: '';
+          position: sticky;
+          top: 64px;
+          height: calc(100vh - 64px);
+          background: url('/images/iu_beyazit_kulesi.webp') 51% 50% / cover no-repeat;
+        }
+      }
+
       /* FOOTER */
       .footer-region {
-        background-color: var(--canvas);
-        border-top: 1px solid var(--hairline);
-        padding: 56px 0 44px;
+        background-color: var(--canvas-dark);
+        color: #ffffff;
+        padding: 72px 0 56px;
         margin-top: auto;
       }
 
       .footer-grid {
         display: grid;
-        grid-template-columns: 1.5fr 1fr 1fr 1fr;
+        grid-template-columns: 2fr 1fr 1fr;
         gap: 32px;
       }
 
       .footer-col-title {
         font-size: 14px;
         font-weight: 500;
-        color: var(--ink);
+        color: var(--brand-gold);
         margin-bottom: 14px;
       }
+
+      .footer-region .brand-wordmark { color: #ffffff; }
+      .footer-region :focus-visible { outline-color: #ffffff; }
 
       .footer-links-list {
         display: flex;
@@ -790,20 +854,22 @@ const MintlifyTheme = {
       }
 
       .footer-link {
-        color: var(--steel);
+        color: rgba(255, 255, 255, 0.82);
         text-decoration: none;
         font-size: 14px;
         transition: color 0.15s ease;
       }
 
       .footer-link:hover {
-        color: var(--ink);
+        color: #ffffff;
+        text-decoration: underline;
+        text-underline-offset: 4px;
       }
 
       .footer-meta-note {
-        margin-top: 12px;
-        font-size: 13px;
-        color: var(--stone);
+        margin-top: 20px;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.75);
         line-height: 1.5;
       }
 
@@ -811,11 +877,14 @@ const MintlifyTheme = {
         .stats-grid { grid-template-columns: repeat(2, 1fr); }
         .stat-card:nth-child(2) { border-right: none; }
         .stat-card:nth-child(1), .stat-card:nth-child(2) { border-bottom: 1px solid var(--hairline); }
-        .footer-grid { grid-template-columns: 1fr 1fr; }
+        .footer-grid { grid-template-columns: 1fr 1fr; gap: 40px 32px; }
       }
 
       @media (max-width: 768px) {
         .container, .page-container, .top-nav-inner { padding: 0 18px; }
+        .page-container { margin-bottom: 72px; }
+        .page-header-block::after { width: 100vw; opacity: 0.32; }
+        .search-input { min-width: 0; flex-basis: 100%; }
         .top-nav { height: auto; padding: 10px 0; }
         .top-nav-inner { flex-wrap: wrap; gap: 10px; }
         .nav-left { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
@@ -828,9 +897,12 @@ const MintlifyTheme = {
         }
         .nav-links::-webkit-scrollbar { display: none; }
         .form-grid, .stats-grid, .footer-grid { grid-template-columns: 1fr; }
-        .stat-card { border-right: none; border-bottom: 1px solid var(--hairline); }
+        .stat-card, .stat-card + .stat-card { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-right: none; border-bottom: 1px solid var(--hairline); }
         .stat-card:last-child { border-bottom: none; }
+        .stat-value { margin-top: 0; font-size: 40px; }
       }
+
+${UTILITY_STYLES}
     `;
   },
 
@@ -852,29 +924,25 @@ const MintlifyTheme = {
           <a href="/users/${currentUser.id}" class="btn btn-secondary nav-user-pill" title="Profilim (${escapeHtml(roleLabel)})">
             <span class="mint-dot"></span> ${escapeHtml(currentUser.name)} · ${escapeHtml(roleLabel)}
           </a>
-          <form action="/logout" method="POST" style="display: inline; margin: 0;">
+          <form action="/logout" method="POST" class="u-display-inline u-m-0">
             <button type="submit" class="btn btn-primary">Çıkış Yap</button>
           </form>
         `
       : `
           <a href="/login" class="btn btn-secondary">Giriş Yap</a>
           <a href="/register" class="btn btn-accent-green">Kayıt Ol</a>
-          <a href="/api/swagger" target="_blank" class="btn btn-primary">Swagger API</a>
         `;
 
     return `
       <div class="promo-banner">
-        <span class="promo-pill">1453</span>
-        <span>T.C. İstanbul Üniversitesi İktisat Fakültesi — Yönetim Bilişim Sistemleri Portalı</span>
-        <a href="/api/swagger" target="_blank">OpenAPI 3.0 Swagger →</a>
+        <span>T.C. İstanbul Üniversitesi İktisat Fakültesi, Yönetim Bilişim Sistemleri Portalı</span>
       </div>
 
       <header class="top-nav">
         <div class="top-nav-inner">
           <div class="nav-left">
             <a href="/home" class="brand-wordmark" aria-label="İstanbul Üniversitesi YBS Ana Sayfa">
-              <span class="brand-leaf">İÜ</span>
-              <span>YBS Portal</span>
+              ${brandLockup('Mezun ve<br>Kariyer Portalı')}
             </a>
 
             <nav class="nav-links" aria-label="Ana Menü">
@@ -897,8 +965,7 @@ const MintlifyTheme = {
           <div class="footer-grid">
             <div>
               <a href="/home" class="brand-wordmark">
-                <span class="brand-leaf">İÜ</span>
-                <span>YBS Mezun & Kariyer Portalı</span>
+                ${brandLockup('Mezun ve Kariyer Portalı', true)}
               </a>
               <p class="footer-meta-note">
                 T.C. İstanbul Üniversitesi İktisat Fakültesi<br>
@@ -912,7 +979,7 @@ const MintlifyTheme = {
               <div class="footer-links-list">
                 <a href="/home" class="footer-link">Ana Sayfa</a>
                 <a href="/job-postings" class="footer-link">İş & Staj İlanları</a>
-                <a href="/applications" class="footer-link">Başvurular</a>
+                ${getCurrentUser() ? '<a href="/applications" class="footer-link">Başvurular</a>' : ''}
                 <a href="/announcements" class="footer-link">Duyurular</a>
               </div>
             </div>
@@ -920,18 +987,9 @@ const MintlifyTheme = {
             <div>
               <div class="footer-col-title">Topluluk</div>
               <div class="footer-links-list">
-                <a href="/users" class="footer-link">Mezunlar & Kullanıcılar</a>
+                ${getCurrentUser() ? '<a href="/users" class="footer-link">Mezun, öğrenci ve akademisyenler</a>' : ''}
                 <a href="/departments" class="footer-link">Bölümler</a>
                 <a href="/about" class="footer-link">Hakkında</a>
-              </div>
-            </div>
-
-            <div>
-              <div class="footer-col-title">Geliştirici</div>
-              <div class="footer-links-list">
-                <a href="/api/swagger" target="_blank" class="footer-link">Swagger API</a>
-                <a href="/api/health" target="_blank" class="footer-link">Health Check</a>
-                <a href="/api/job-postings" target="_blank" class="footer-link">JSON İlanlar</a>
               </div>
             </div>
           </div>

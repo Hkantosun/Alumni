@@ -4,6 +4,13 @@
  */
 
 const UserModel = require('../models/userModel');
+const { canSeePrivateProfile } = require('../utils/permissions');
+
+function visibleFields(viewer, user) {
+  if (canSeePrivateProfile(viewer, user)) return user;
+  const { phone, resume_url, ...rest } = user;
+  return rest;
+}
 
 const ApiUserController = {
   /**
@@ -19,7 +26,7 @@ const ApiUserController = {
         count: users.length,
         sortBy,
         order,
-        users
+        users: users.map(u => visibleFields(req.user, u))
       });
     } catch (err) {
       console.error('Error in getUsers:', err);
@@ -42,7 +49,7 @@ const ApiUserController = {
         });
       }
 
-      res.json({ user });
+      res.json({ user: visibleFields(req.user, user) });
     } catch (err) {
       console.error('Error in getUserById:', err);
       res.status(500).json({ error: 'Kullanıcı sorgulanırken hata oluştu.' });

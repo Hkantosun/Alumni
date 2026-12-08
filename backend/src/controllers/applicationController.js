@@ -12,6 +12,8 @@ const ApplicationModel = require('../models/applicationModel');
 const JobPostingModel = require('../models/jobPostingModel');
 const UserModel = require('../models/userModel');
 const ApplicationViews = require('../views/applicationViews');
+const { canViewApplication, canApplyTo, isApplicant } = require('../utils/permissions');
+const { forbidden } = require('../middlewares/accessMiddleware');
 
 const ApplicationController = {
   /**
@@ -33,17 +35,21 @@ const ApplicationController = {
         currentUser = await UserModel.getById(userId);
       }
 
-      const [applications, jobPostings, users] = await Promise.all([
-        ApplicationModel.getAll({ jobPostingId, userId }),
-        JobPostingModel.getAll(),
-        UserModel.getAll()
+      const [all, jobPostings] = await Promise.all([
+        ApplicationModel.getAll(),
+        JobPostingModel.getAll()
       ]);
+      const applications = all.filter(a => canViewApplication(req.user, a)
+        && (!jobPostingId || a.job_posting_id === Number(jobPostingId))
+        && (!userId || a.applicant_user_id === Number(userId)));
+      const appliedTo = all.filter(a => isApplicant(req.user, a)).map(a => a.job_posting_id);
+      const openJobs = jobPostings.filter(j => canApplyTo(req.user, j) && !appliedTo.includes(j.id));
 
       const html = ApplicationViews.renderApplicationListPage(applications, {
         currentJob,
         currentUser,
-        jobPostings,
-        users,
+        jobPostings: openJobs,
+        user: req.user,
         isNested: Boolean(jobPostingId || userId)
       });
 
@@ -66,7 +72,7 @@ const ApplicationController = {
         return res.status(404).send('Başvuru bulunamadı.');
       }
 
-      const html = ApplicationViews.renderApplicationDetailPage(application);
+      const html = ApplicationViews.renderApplicationDetailPage(application, req.user, { sent: req.query.sent === '1' });
       res.send(html);
     } catch (err) {
       console.error('Error in renderApplicationDetail:', err);
@@ -80,17 +86,13 @@ const ApplicationController = {
   async renderEditForm(req, res) {
     try {
       const applicationId = req.params.id;
-      const [application, jobPostings, users] = await Promise.all([
-        ApplicationModel.getById(applicationId),
-        JobPostingModel.getAll(),
-        UserModel.getAll()
-      ]);
+      const application = await ApplicationModel.getById(applicationId);
 
       if (!application) {
         return res.status(404).send('Düzenlenecek başvuru bulunamadı.');
       }
 
-      const html = ApplicationViews.renderEditForm(application, { jobPostings, users });
+      const html = ApplicationViews.renderEditForm(application);
       res.send(html);
     } catch (err) {
       console.error('Error in renderEditForm:', err);
@@ -103,16 +105,19 @@ const ApplicationController = {
    */
   async createApplication(req, res) {
     try {
-      const { job_posting_id, applicant_user_id, resume_url, cover_letter } = req.body;
+      const { job_posting_id, cover_letter } = req.body;
+      const job = await JobPostingModel.getById(job_posting_id);
 
-      if (!job_posting_id || !applicant_user_id) {
-        return res.status(400).send('İlan ID ve Aday ID zorunludur.');
+      if (!job) {
+        return res.status(404).send('Başvurulacak ilan bulunamadı.');
+      }
+      if (!canApplyTo(req.user, job)) {
+        return forbidden(req, res, 'Kendi yayınladığınız ilana başvuramazsınız.');
       }
 
       const newApp = await ApplicationModel.create({
         job_posting_id,
-        applicant_user_id,
-        resume_url,
+        applicant_user_id: req.user.id,
         cover_letter
       });
 
@@ -120,19 +125,7 @@ const ApplicationController = {
     } catch (err) {
       console.error('Error in createApplication action:', err);
       if (err.code === '23505') {
-        return res.status(409).send(`
-          <!DOCTYPE html>
-          <html lang="tr">
-          <head><meta charset="UTF-8"><title>Çift Başvuru Uyarısı</title></head>
-          <body style="font-family: sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding: 4rem;">
-            <div style="max-width: 500px; margin: 0 auto; background: #1e293b; padding: 2rem; border-radius: 12px; border: 1px solid #334155;">
-              <h2 style="color: #f59e0b;">⚠️ Zaten Başvurdunuz</h2>
-              <p style="color: #cbd5e1;">Bu ilana daha önce bu aday adıyla bir başvuru yapılmış. Sistemde mükerrer başvuruya izin verilmemektedir.</p>
-              <a href="/applications" style="background: #38bdf8; color: #0f172a; text-decoration: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: bold; display: inline-block; margin-top: 1rem;">Başvurular Listesine Dön</a>
-            </div>
-          </body>
-          </html>
-        `);
+        return res.status(409).send(ApplicationViews.renderDuplicatePage(Number(req.body.job_posting_id) || null));
       }
       res.status(500).send('Başvuru oluşturulurken hata oluştu: ' + err.message);
     }

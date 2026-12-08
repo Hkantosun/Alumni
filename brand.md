@@ -22,81 +22,88 @@
 
 - **Ana Slogan:** *Teknoloji, Yönetim ve Verinin Kesiştiği Köklü Çatı*
 - **Hedef Kitle:** Mezunlar, aktif lisans/lisansüstü öğrenciler ve akademik kadro.
-- **Tasarım Felsefesi:** Koyu (*dark-mode*) zemin üzerinde kurumsal bordo ve altın vurgularla akademik prestiji yansıtan; camgöbeği (*cyan*) ve sıcak mercan aksanlarla modern teknoloji hissiyatı veren sade, ferah ve yüksek kontrastlı bir arayüz.
+- **Tasarım Felsefesi:** Açık zemin üzerinde lacivert, az altın ve Cinzel başlıklarla akademik kimliği taşıyan, ölçülü hareketli arayüz.
 
 ---
 
 ## 2. Logo ve Monogram Kullanımı
 
-Üst navigasyon ve marka alanında **minimalist tipografik monogram** kullanılır:
+Logo; Beyazıt kapısı, kep ve altın kavisten oluşan yazısız portal işareti ile Cinzel `YBS` yazısıdır. Resmî İÜ amblemi kullanılmaz.
 
-- **Monogram Rozeti:** `38px × 38px`, `10px` köşe yuvarlatmalı (`border-radius: 10px`) kare rozet içinde **`İÜ`** harfleri (`Cinzel`, `800` kalınlık).
-- **Rozet Zemini:** Kurumsal bordo (`rgba(128, 0, 32, 0.95)`) ve altın (`rgba(212, 175, 55, 0.35)`) çapraz degrade; çevresinde ince altın kenarlık.
-- **Marka Başlığı:** `İstanbul Üniversitesi✦` — Başlık sonunda yer alan altın yıldız (`✦`, `#d4af37`) markanın ayırt edici imzasıdır.
-- **Alt Etiket:** `YBS Mezun & Kariyer Portalı` (`0.74rem`, `#94a3b8`).
+- **Dosyalar:** `backend/src/public/images/iu-ybs-logo.png` (açık zemin), `iu-ybs-logo-acik.png` (koyu zemin), `docs/logo/from_photo.py` ile `docs/logo/kaynak.webp` görselinden üretilir. `favicon.png` ve `favicon.ico` aynı işaretin sade hâlidir (kep, kapı, altın çizgi; `docs/logo/favicon.py`). Favicon değişirse sayfalardaki `?v=` artırılır.
+- **Header ve footer:** `mintlifyTheme.js` içindeki `brandLockup()`; işaret, `YBS` ve "Mezun ve Kariyer Portalı" satırı. Footer'da büyük boyu kullanılır.
+- **React panel:** Kenar çubuğunun üstünde aynı işaret.
 
 ---
 
 ## 3. Renk Paleti
 
-### Kurumsal & Zemin Renkleri
+Uygulama fildişi zemin kullanır. Gece laciverti zemin yalnızca video açılışı, liste sayfası başlıkları, profil başlığı, kapanış ve footer bölümlerinde bulunur. Değerlerin kaynağı `backend/src/views/mintlifyTheme.js` içindeki `:root` bloğudur.
 
-| Renk Adı | Hex / Değer | CSS Değişkeni | Kullanım Alanı |
+| Renk | Değer | CSS değişkeni | Kullanım |
 |---|---|---|---|
-| **Deep Midnight** | `#070a12` | `--bg` | Ana sayfa arka planı |
-| **Dark Navy Surface** | `#0f1626` | `--surface` | İstatistik şeridi ve ikincil paneller |
-| **Card Background** | `#151d30` / `#1e293b` | `--card-bg` | İçerik kartları ve tablolar |
-| **Card Hover** | `#1e2942` | `--card-hover` | Etkileşimli kart üzeri durumu |
-| **İÜ Burgundy** | `#800020` | `--iu-burgundy` | Kurumsal miras ve logo rozeti |
-| **İÜ Gold** | `#d4af37` | `--iu-gold` | Akademik prestij, rozetler, başlık vurguları |
+| Zemin | `#f7f2e8` | `--canvas` | Sayfa |
+| Kâğıt | `#fffdf8` | `--paper` | Form alanları, panel kartları |
+| Kum | `#efe7d8` | `--sand` | Form bölümleri |
+| Yüzey | `#efe7d8` / `#f3ecdf` | `--surface` / `--surface-soft` | Rozet, hover, ikincil bölüm |
+| Metin | `#14202e` | `--ink` | Başlık ve ana metin |
+| İkincil metin | `#56534d` / `#5e5b54` | `--steel` / `--muted` | Açıklama ve etiket |
+| Çizgi | `#d9cfbd` | `--hairline` | Ayırıcı |
+| Alan çizgisi | `#8f8571` | `--field-line` | Form alanı kenarlığı |
+| Lacivert | `#1b3a5c` | `--brand-green` | Birincil düğme, odak halkası, aktif öğe |
+| Koyu lacivert | `#122842` | `--brand-green-deep` | Hover |
+| Açık lacivert | `#e6edf4` | `--brand-green-soft` | Rozet zemini, koyu zeminde vurgu metni |
+| Altın | `#c9a24b` | `--brand-gold` | Hero birincil düğmesi, koyu zeminde sayılar, ince çizgi |
+| Gece laciverti | `#0d1b2e` | `--canvas-dark` | Koyu bantlar |
+| Başarı | `#12704d` | `--brand-annotate` | Olumlu durum |
+| Uyarı | `#8f5a06` | `--brand-warn` | Bekleyen durum |
+| Hata | `#b3261e` | `--brand-error` | Hata ve silme |
 
-### Vurgu & Durum Renkleri
-
-| Renk Adı | Hex / Değer | CSS Değişkeni | Kullanım Alanı |
-|---|---|---|---|
-| **Tech Cyan** | `#38bdf8` | `--accent` | İkincil butonlar, aktif bağlantılar, veri vurguları |
-| **CTA Coral** | `#e86034` → `#d44e24` | — | Header sağ üst **Swagger API** pill butonu |
-| **Emerald** | `#10b981` | `--emerald` | Başarı durumları ve sistem sağlığı |
-| **Amber** | `#f59e0b` | `--amber` | Uyarılar ve düzenleme aksiyonları |
-| **Purple** | `#a855f7` | `--purple` | Mezun ağı ve nested rota rozetleri |
-| **Text Primary** | `#f8fafc` | `--text` | Ana metinler ve başlıklar |
-| **Text Muted** | `#94a3b8` | `--muted` | Alt metinler, etiketler ve pasif linkler |
+- `--brand-green` adı eski şablondan kaldı; değeri laciverttir.
+- Altın, açık zemin üzerinde metin rengi olmaz (kontrast yetersiz).
+- Koyu zemin üzerinde lacivert metin kullanılmaz; beyaz veya `#e6edf4` kullanılır.
 
 ---
 
 ## 4. Tipografi
 
-Platformda iki ana yazı tipi ailesi Google Fonts üzerinden kullanılır:
-
-1. **Başlık ve Kurumsal Kimlik (`Cinzel`, Serif):**
-   - Ağırlıklar: `600`, `700`, `800`
-   - Kullanım: Marka adı, Hero ana başlığı (`.hero-title`), 404/Hakkında sayfa başlıkları.
-   - Karakteri: Klasik, köklü ve akademik otoriteyi temsil eder.
-
-2. **Arayüz ve İçerik (`Inter`, Sans-Serif):**
-   - Ağırlıklar: `300`, `400`, `500`, `600`, `700`, `800`
-   - Fallback: `system-ui, -apple-system, sans-serif`
-   - Kullanım: Navigasyon linkleri, açıklamalar, formlar, veri tabloları ve butonlar.
-   - Karakteri: Yüksek okunabilirlik, temiz ve modern dijital deneyim.
+| Aile | Değişken | Kullanım |
+|---|---|---|
+| Cinzel | `--font-title` | Yalnızca logo |
+| Source Serif 4 | `--font-display` | Tüm başlıklar ve büyük rakamlar |
+| Inter | `--font-sans` | Diğer tüm arayüz metni |
+| Geist Mono | `--font-mono` | Yalnızca kod örnekleri ve küçük veri etiketleri |
 
 ---
 
 ## 5. Arayüz Bileşenleri ve Düzen İlkeleri
 
-- **Minimalist Sticky Header (`.top-header`):**
-  - Yükseklik: `72px`, yapışkan (`position: sticky; top: 0`).
-  - Arka Plan: Yarı saydam buzlu cam (`rgba(7, 10, 18, 0.88)` + `backdrop-filter: blur(20px)`).
-  - Düzen: Sol tarafta `İÜ✦` marka alanı, ortada emojisiz sade menü linkleri (`Ana Sayfa`, `Mezunlar`, `Bölümler`, `İlanlar`, `Başvurular`, `Duyurular`, `Hakkında`), sağda oval mercan `Swagger API` butonu.
-  - Aktif Sekme Göstergesi: Altın-mercan degrade `2px` alt çizgi.
-- **Hero Alanı:**
-  - Tam ekran genişliğinde (*full-bleed*) sessiz ve donanım hızlandırmalı kampüs atmosferi; soldan sağa koyu degrade katmanı ile metin okunabilirliği korunur.
-- **Responsive Davranış:**
-  - `868px` ve altındaki ekranlarda header bağlantıları kırılmadan yatay kaydırılabilir (*horizontal scroll*) yapıya geçer.
+- **Header:** Fildişi, yapışkan; solda monogram ve `YBS Portal`, ortada role göre menü, sağda giriş veya kullanıcı düğmeleri.
+- **Ana sayfa açılışı:** Sessiz kampüs videosu oynar (`public/videos/kampus.mp4`; `main(1).mov` dosyasının 10,1. saniyeden sonrası, kapıdan giriş yok). Kapı sahnesi kodda kalır: `homeView.js` içinde `HERO_MODE = 'gate'`; kareler `public/images/gate/`, model `docs/gate-model/` altındadır.
+- **Ana sayfa düzeni:** Fildişi `#f7f2e8`, kum `#efe7d8` ve gece laciverti bölümler; kart yerine ince çizgi, büyük serif başlık ve rakam.
+- **Diğer liste sayfaları:** Tam genişlikte gece laciverti başlık bandı, çizgiyle ayrılan büyük rakamlar, çerçevesiz tablo.
+- **Bölümler:** İktisat Fakültesi'nden 5 bölüm (Ekonometri, İktisat, İşletme, Maliye, YBS); her bölümün konusuna uygun fotoğrafı bölüm koduna bağlıdır (`departmentViews.js` içinde `PHOTOS`). Yan yana dikey fotoğraf panelleri, satır başına en çok 6. Üzerine gelinen veya odaklanan panel genişler; fakülte, açıklama ve ilan bağlantısı görünür. 860px altında paneller alt alta dizilir. Panellerin kenarları sayfa kenar boşluğuyla, başlık ve açıklama aynı sol hizayla başlar.
+- **Bölüm detayı:** Tam genişlikte bölüm fotoğrafı üzerinde başlık; solda bilgi, sağda ilan listesi, altta sonraki bölüm. Liste fotoğrafı detay fotoğrafına geçişle bağlanır (`@view-transition`).
+- **Duyurular:** Gazete ön sayfası: dev logo başlık, çift çizgili tarih satırı, fotoğraflı ana haber (en yeni duyuru), yanında iki haber, altta diğerleri. Yeni duyuru formu yalnızca akademik personele ve yöneticiye, kapalı (`<details>`) gelir. Başlıktaki öndeki emoji gösterilmez. Detay sayfasında ilk harf büyük yazılır.
+- **İlanlar:** Kampüs kapısı fotoğraflı üst alan, altına binen arama çubuğu (arama, çalışma şekli, bölüm, yeni ilan). Solda şirket logolu satırlar, sağda seçilen ilanın sabit detay paneli; 980px altında satır doğrudan detay sayfasına gider. Logosu olmayan şirket harf karosu alır. Logolar `backend/src/public/images/sirketler/`.
+- **Giriş:** Solda kartsız form, sağda sayfa kenarına dayanan Beyazıt Kulesi fotoğrafı; 900px altında fotoğraf üstte.
+- **Kayıt:** Solda temiz (karartmasız, yazısız) meydan fotoğrafı, sağda üstte adım çizgileri ve üç adımlı form. İsteğe bağlı alanlar kapalı bölümde. Ziyaretçi "Başvur" veya "Yeni ilan oluştur" düğmesinden gelirse adımların altında kum rengi bilgi satırı çıkar ve giriş sonrası aynı sayfaya dönülür. Şifre ve doğrulama sayfaları önceki düzeni kullanır.
+- **İlan detayı:** Büyük logo ve başlık, künye satırı, serif açıklama, sağda başvuru düğmeleri. Altta gece laciverti bantta mektup biçimli başvuru formu (çizgili ön yazı, giriş yapan kullanıcının adıyla imza; kişi seçimi yok). Gelen başvurular yalnızca ilan sahibine ve yöneticiye görünür.
+- **Başvurular:** Aday ve ilan sahibi ayrı görünür: "Gönderdikleriniz" ve ilana göre gruplanan "İlanlarınıza gelenler". Durum sayıları süzgeçtir; üç parçalı çizgi aşamayı gösterir. Başvuruda özgeçmiş alanı yoktur, ön yazı zorunludur. Satır detay sayfasına gider; işlemler oradadır.
+- **Topluluk (`/users`):** Yıllık düzeni: kum rengi başlık bandı, solda büyük mezuniyet yılı, sağda kişi satırları. Sekmeler Mezunlar, Öğrenciler, Akademik kadro; arama, bölüm ve mentör süzgeci. Fotoğrafı olmayan kişi baş harf alır. Akademik kadro fakültenin resmi sayfasından gelir (`backend/src/data/academicStaff.js`), bölüm ve anabilim dalına göre iki sütun dizilir, ad resmi profil sayfasına gider. Portaldaki akademik ve yönetici hesaplarını yalnızca yönetici, Portal hesapları sekmesinde görür. Düzenle ve sil yalnızca yetkiliye görünür.
+- **Başvuru detayı:** Solda gönderilen mektup, sağda durum çizgisi ve işlemler. Mektup, logo ve durum etiketi `views/jobShared.js` içindedir. Düğmeler role göre gösterilir (`utils/permissions.js`).
+- **Hakkında:** Büyük başlık, İktisat Fakültesi kütüphanesi fotoğrafı, kullanıcı satırları, adres. Sitede teknik mimari, API veya teknoloji bilgisi gösterilmez.
+- **Fotoğraf kaynakları (Wikimedia Commons):** Sitede künye satırı gösterilmez. Atıf isteyen (CC BY-SA) fotoğraflar: `portal/kule-genis.webp` ([Selencimenci](https://commons.wikimedia.org/wiki/File:Beyazit_Tower.png), 4.0), `portal/kule.webp` ([Selencimenci](https://commons.wikimedia.org/wiki/File:Beyaz%C4%B1t_Tower.png), 4.0), `portal/meydan.webp` ([Alikural](https://commons.wikimedia.org/wiki/File:Beyaz%C4%B1t_Square_in_November_2022..jpg), 4.0), `portal/kutuphane.webp` ([Kadı](https://commons.wikimedia.org/wiki/File:%C4%B0stanbul_%C3%9Cniversitesi_%C4%B0ktisat_Fak%C3%BCltesi_K%C3%BCt%C3%BCphanesi_(03102023).jpg), 4.0), `bolumler/ikt.webp` ([Jorge Franganillo](https://commons.wikimedia.org/wiki/File:Istanbul_-_Grand_Bazaar_(55106527962).jpg), CC BY 4.0). Atıf gerektirmeyen (CC0): `bolumler/` içinde `ybs` ([Markus Spiske](https://commons.wikimedia.org/wiki/File:Colorful_code_(Unsplash).jpg)), `eko` ([Negative Space](https://commons.wikimedia.org/wiki/File:Blur-chart-data-69760.jpg)), `isl` ([Acode37](https://commons.wikimedia.org/wiki/File:IFM_G%C3%B6rsel_(cropped).jpg)), `mly` ([Kevin Schneider](https://commons.wikimedia.org/wiki/File:Stacks_of_Coins.jpg)); ilanlar sayfasının kapağı `portal/ofis.webp` ([Crew](https://commons.wikimedia.org/wiki/File:Desks_in_an_open_office_space_(Unsplash).jpg)). Ana sayfadaki kule fotoğrafı 2880 px genişliğindedir.
+- **Köşe:** Düğme ve alanlarda 8 px, kartlarda 12 px.
+- **Gölge:** Yüzeyler düz kalır; ayrımı ince çizgi yapar.
+- **Odak:** Tüm etkileşimli öğelerde lacivert `:focus-visible` halkası.
+- **Hareket:** Ana sayfada video oynar, sayılar sayar, filtre göstergesi kayar, bölümler belirir.
+- **Mobil:** Menü yatay kaydırılır; sayfa yatay taşmaz.
 
 ---
 
 ## 6. Dil ve İletişim Tonu
 
-- **Dil:** Türkçe arayüz metinleri, teknik API/mimari referanslarında evrensel İngilizce terimler (`Swagger API`, `Direct Route`, `Nested Route`).
-- **Ton:** Saygılı, akademik, güven veren ve yönlendirici.
-- **Görsel Temizlik:** Navigasyon linklerinde kalabalık ikonlar yerine tipografik hiyerarşi; içerik kartlarında ve aksiyon butonlarında anlamlı görsel işaretçiler tercih edilir.
+- **Dil:** Türkçe. Kullanıcı sayfalarında API yolu, HTTP metodu veya kayıt numarası gösterilmez.
+- **Ton:** Saygılı, akademik ve yönlendirici.
+- **Görsel temizlik:** Emoji ve süs simgesi yerine tipografik hiyerarşi.

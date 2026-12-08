@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS job_postings (
     job_type VARCHAR(30) NOT NULL CHECK (job_type IN ('Full-time', 'Part-time', 'Internship', 'Contract', 'Remote')),
     description TEXT NOT NULL,
     application_link VARCHAR(500),
+    questions JSONB NOT NULL DEFAULT '[]'::jsonb, -- screening questions asked on the application form
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMP
@@ -154,6 +155,8 @@ CREATE TABLE IF NOT EXISTS applications (
     applicant_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     resume_url VARCHAR(500),
     cover_letter TEXT,
+    contact_phone VARCHAR(30),
+    answers JSONB NOT NULL DEFAULT '[]'::jsonb, -- answers to the posting's questions, saved with the question text
     status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'under_review', 'accepted', 'rejected', 'withdrawn')),
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -209,9 +212,11 @@ CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);
 -- Başlangıç Verileri (Seed Data)
 -- =============================================================================
 INSERT INTO departments (code, name, faculty, description) VALUES
-('CENG', 'Bilgisayar Mühendisliği', 'Mühendislik Fakültesi', 'Yazılım, Yapay Zekâ ve Bilgisayar Bilimleri Bölümü'),
-('EEE', 'Elektrik-Elektronik Mühendisliği', 'Mühendislik Fakültesi', 'Elektronik, Haberleşme ve Güç Sistemleri'),
-('IE', 'Endüstri Mühendisliği', 'Mühendislik Fakültesi', 'Optimizasyon ve Süreç Yönetimi')
+('YBS', 'Yönetim Bilişim Sistemleri', 'İktisat Fakültesi', 'İşletme ile bilişimin kesiştiği alan: bilgi sistemleri, veri yönetimi ve dijital dönüşüm.'),
+('IKT', 'İktisat', 'İktisat Fakültesi', 'Üretim, tüketim, piyasalar ve para politikası üzerine iktisat kuramı ve uygulaması.'),
+('EKO', 'Ekonometri', 'İktisat Fakültesi', 'İktisadi verinin istatistik ve matematikle ölçülmesi, modellenmesi ve öngörülmesi.'),
+('MLY', 'Maliye', 'İktisat Fakültesi', 'Kamu gelirleri, bütçe, vergi sistemi ve kamu ekonomisi.'),
+('ISL', 'İşletme', 'İktisat Fakültesi', 'Yönetim, finans, pazarlama, muhasebe ve girişimcilik.')
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO users (email, password_hash, role, first_name, last_name, is_active, is_verified) VALUES
@@ -224,19 +229,19 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO alumni_profiles (user_id, department_id, graduation_year, degree, current_job_title, current_company, current_city, available_for_mentorship)
 SELECT u.id, d.id, 2020, 'Bachelor', 'Kıdemli Yazılım Mühendisi', 'Tech Solutions A.Ş.', 'İstanbul', TRUE
 FROM users u, departments d
-WHERE u.email = 'ahmet.yilmaz@alumni.edu' AND d.code = 'CENG'
+WHERE u.email = 'ahmet.yilmaz@alumni.edu' AND d.code = 'YBS'
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO student_profiles (user_id, department_id, student_number, enrollment_year, expected_graduation_year, degree, interests)
 SELECT u.id, d.id, '2023001042', 2023, 2027, 'Bachelor', 'Full Stack Web Geliştirme, Bulut Bilişim'
 FROM users u, departments d
-WHERE u.email = 'ayse.demir@student.edu' AND d.code = 'CENG'
+WHERE u.email = 'ayse.demir@student.edu' AND d.code = 'YBS'
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO academic_profiles (user_id, department_id, academic_title, office_location, research_areas)
 SELECT u.id, d.id, 'Prof. Dr.', 'Mühendislik Binası B-302', 'Veri Tabanı Mimarisi, Dağıtık Sistemler'
 FROM users u, departments d
-WHERE u.email = 'prof.mehmet@academic.edu' AND d.code = 'CENG'
+WHERE u.email = 'prof.mehmet@academic.edu' AND d.code = 'YBS'
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO announcements (author_id, title, content, category, is_pinned)

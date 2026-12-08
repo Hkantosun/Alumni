@@ -15,10 +15,10 @@ const UserModel = require('../models/userModel');
 const JobPostingModel = require('../models/jobPostingModel');
 const DepartmentModel = require('../models/departmentModel');
 const ApplicationModel = require('../models/applicationModel');
+const AnnouncementModel = require('../models/announcementModel');
 const UserViews = require('../views/userViews');
 const HomeView = require('../views/homeView');
 const RedisService = require('../services/redisService');
-const CloudinaryService = require('../services/cloudinaryService');
 
 const UserController = {
   /**
@@ -26,9 +26,8 @@ const UserController = {
    */
   async renderUserList(req, res) {
     try {
-      const { sortBy = 'id', order = 'asc' } = req.query;
-      const users = await UserModel.getAll({ sortBy, order });
-      const htmlView = UserViews.renderUserListPage(users);
+      const people = await UserModel.getDirectory();
+      const htmlView = UserViews.renderUserListPage(people, req.user);
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderUserList:', err);
@@ -62,8 +61,7 @@ const UserController = {
       const htmlView = UserViews.renderUserDetailPage(user, roleProfile, {
         currentUser: req.user || null,
         msg: req.query.msg || null,
-        err: req.query.err || null,
-        cloudinaryConfigured: CloudinaryService.isConfigured()
+        err: req.query.err || null
       });
       res.send(htmlView);
     } catch (err) {
@@ -92,7 +90,7 @@ const UserController = {
         `);
       }
 
-      const htmlView = UserViews.renderUserEditPage(user);
+      const htmlView = UserViews.renderUserEditPage(user, req.user);
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderEditForm:', err);
@@ -204,14 +202,15 @@ const UserController = {
         return res.send(HomeView.renderHomePage(cached));
       }
 
-      const [users, jobPostings, applications, departments] = await Promise.all([
+      const [users, jobPostings, applications, departments, announcements] = await Promise.all([
         UserModel.getAll(),
         JobPostingModel.getAll(),
         ApplicationModel.getAll(),
-        DepartmentModel.getAll()
+        DepartmentModel.getAll(),
+        AnnouncementModel.getAll({ sortBy: 'created_at', order: 'desc' })
       ]);
 
-      const homeData = { users, jobPostings, applications, departments };
+      const homeData = { users, jobPostings, applications, departments, announcements };
       await RedisService.setJson(cacheKey, homeData, 30);
       res.setHeader('X-Cache', 'MISS');
 

@@ -1,6 +1,6 @@
 /**
  * AdminViews - HTML Templates for the Admin Control Panel (/admin)
- * Styled consistently with DESIGN.md (Mintlify Design System) via MintlifyTheme.
+ * Styled consistently with brand.md via MintlifyTheme.
  */
 
 const MintlifyTheme = require('./mintlifyTheme');
@@ -15,9 +15,9 @@ const AdminViews = {
     const activeUsersCount = users.filter(u => u.is_active).length;
 
     const feedbackBanner = err
-      ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 16px;border-radius:8px;margin-bottom:20px;font-size:14px;"><strong>Hata:</strong> ${escapeHtml(err)}</div>`
+      ? `<div class="u-bg-hexfef2f2 u-border-1px-solid-hexfecaca u-color-hex991b1b u-p-12px-16px u-radius-8px u-mb-20px u-fs-14px"><strong>Hata:</strong> ${escapeHtml(err)}</div>`
       : msg
-        ? `<div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px 16px;border-radius:8px;margin-bottom:20px;font-size:14px;"><strong>Başarılı:</strong> ${escapeHtml(msg)}</div>`
+        ? `<div class="u-bg-hexecfdf5 u-border-1px-solid-hexa7f3d0 u-color-hex065f46 u-p-12px-16px u-radius-8px u-mb-20px u-fs-14px"><strong>Başarılı:</strong> ${escapeHtml(msg)}</div>`
         : '';
 
     const userRows = users.map(u => {
@@ -30,27 +30,27 @@ const AdminViews = {
         <tr>
           <td><span class="code-inline">#${u.id}</span></td>
           <td>
-            <strong style="color:var(--ink);">${escapeHtml(u.name)}</strong>
-            ${isSelf ? '<span class="badge-green" style="margin-left:6px;">Siz</span>' : ''}
-            <div style="font-size:12px;color:var(--steel);">${escapeHtml(u.email)}</div>
+            <strong class="u-color-ink">${escapeHtml(u.name)}</strong>
+            ${isSelf ? '<span class="badge-green u-ml-6px">Siz</span>' : ''}
+            <div class="u-fs-12px u-color-steel">${escapeHtml(u.email)}</div>
           </td>
           <td>
-            <form action="/admin/users/${u.id}/role" method="POST" style="display:flex;gap:6px;align-items:center;">
-              <select name="role" style="height:32px;padding:4px 8px;border:1px solid var(--hairline);border-radius:6px;font-size:13px;background:#fff;">
+            <form action="/admin/users/${u.id}/role" method="POST" class="u-display-flex u-gap-6px u-items-center">
+              <select name="role" class="u-h-32px u-p-4px-8px u-border-1px-solid-hairline u-radius-6px u-fs-13px u-bg-hexfff">
                 ${roleOptions}
               </select>
               <button type="submit" class="btn btn-secondary btn-sm">Kaydet</button>
             </form>
           </td>
           <td>
-            <form action="/admin/users/${u.id}/toggle-active" method="POST" style="display:inline;">
+            <form action="/admin/users/${u.id}/toggle-active" method="POST" class="u-display-inline">
               <button type="submit" class="btn btn-sm ${u.is_active ? 'btn-accent-green' : 'btn-danger'}">
                 ${u.is_active ? 'Aktif' : 'Pasif'}
               </button>
             </form>
           </td>
           <td>
-            <form action="/admin/users/${u.id}/toggle-verified" method="POST" style="display:inline;">
+            <form action="/admin/users/${u.id}/toggle-verified" method="POST" class="u-display-inline">
               <button type="submit" class="btn btn-sm ${u.is_verified ? 'btn-secondary' : 'btn-warn'}">
                 ${u.is_verified ? 'Onaylı' : 'Onaysız'}
               </button>
@@ -58,8 +58,8 @@ const AdminViews = {
           </td>
           <td>
             ${isSelf
-              ? '<span style="font-size:12px;color:var(--stone);">Kendi hesabınız</span>'
-              : `<form action="/admin/users/${u.id}/delete" method="POST" style="display:inline;" onsubmit="return confirm('Kullanıcı #${u.id} kalıcı olarak silinsin mi?');">
+              ? '<span class="u-fs-12px u-color-stone">Kendi hesabınız</span>'
+              : `<form action="/admin/users/${u.id}/delete" method="POST" class="u-display-inline" onsubmit="return confirm('Kullanıcı #${u.id} kalıcı olarak silinsin mi?');">
                    <button type="submit" class="btn btn-danger btn-sm">Sil</button>
                  </form>`}
           </td>
@@ -70,10 +70,10 @@ const AdminViews = {
     const departmentRows = departments.map(d => `
       <tr>
         <td><span class="code-inline">${escapeHtml(d.code)}</span></td>
-        <td><strong style="color:var(--ink);">${escapeHtml(d.name)}</strong></td>
-        <td style="color:var(--steel);">${escapeHtml(d.faculty)}</td>
+        <td><strong class="u-color-ink">${escapeHtml(d.name)}</strong></td>
+        <td class="u-color-steel">${escapeHtml(d.faculty)}</td>
         <td>
-          <form action="/admin/departments/${d.id}/delete" method="POST" style="display:inline;" onsubmit="return confirm('Bölüm silinsin mi?');">
+          <form action="/admin/departments/${d.id}/delete" method="POST" class="u-display-inline" onsubmit="return confirm('Bölüm silinsin mi?');">
             <button type="submit" class="btn btn-danger btn-sm">Sil</button>
           </form>
         </td>
@@ -84,16 +84,16 @@ const AdminViews = {
       <tr>
         <td><span class="code-inline">#${a.id}</span></td>
         <td>
-          <strong style="color:var(--ink);">${escapeHtml(a.title)}</strong>
-          <div style="font-size:12px;color:var(--steel);">${escapeHtml(a.category)} • ${escapeHtml(a.author)}</div>
+          <strong class="u-color-ink">${escapeHtml(a.title)}</strong>
+          <div class="u-fs-12px u-color-steel">${escapeHtml(a.category)} • ${escapeHtml(a.author)}</div>
         </td>
         <td class="action-cells">
-          <form action="/admin/announcements/${a.id}/toggle-pin" method="POST" style="display:inline;">
+          <form action="/admin/announcements/${a.id}/toggle-pin" method="POST" class="u-display-inline">
             <button type="submit" class="btn btn-sm ${a.isPinned ? 'btn-accent-green' : 'btn-secondary'}">
               ${a.isPinned ? 'Sabitli' : 'Sabitle'}
             </button>
           </form>
-          <form action="/admin/announcements/${a.id}/delete" method="POST" style="display:inline;">
+          <form action="/admin/announcements/${a.id}/delete" method="POST" class="u-display-inline">
             <button type="submit" class="btn btn-danger btn-sm">Sil</button>
           </form>
         </td>
@@ -104,16 +104,16 @@ const AdminViews = {
       <tr>
         <td><span class="code-inline">#${j.id}</span></td>
         <td>
-          <strong style="color:var(--ink);">${escapeHtml(j.title)}</strong>
-          <div style="font-size:12px;color:var(--steel);">${escapeHtml(j.company)} • ${escapeHtml(j.job_type)}</div>
+          <strong class="u-color-ink">${escapeHtml(j.title)}</strong>
+          <div class="u-fs-12px u-color-steel">${escapeHtml(j.company)} • ${escapeHtml(j.job_type)}</div>
         </td>
         <td class="action-cells">
-          <form action="/admin/job-postings/${j.id}/toggle-active" method="POST" style="display:inline;">
+          <form action="/admin/job-postings/${j.id}/toggle-active" method="POST" class="u-display-inline">
             <button type="submit" class="btn btn-sm ${j.is_active ? 'btn-accent-green' : 'btn-warn'}">
               ${j.is_active ? 'Yayında' : 'Pasif'}
             </button>
           </form>
-          <form action="/admin/job-postings/${j.id}/delete" method="POST" style="display:inline;">
+          <form action="/admin/job-postings/${j.id}/delete" method="POST" class="u-display-inline">
             <button type="submit" class="btn btn-danger btn-sm">Sil</button>
           </form>
         </td>
@@ -128,12 +128,12 @@ const AdminViews = {
         <tr>
           <td><span class="code-inline">#${app.id}</span></td>
           <td>
-            <strong style="color:var(--ink);">${escapeHtml(app.applicantName || '-')}</strong>
-            <div style="font-size:12px;color:var(--steel);">${escapeHtml(app.jobTitle || '-')} (${escapeHtml(app.jobCompany || '-')})</div>
+            <strong class="u-color-ink">${escapeHtml(app.applicantName || '-')}</strong>
+            <div class="u-fs-12px u-color-steel">${escapeHtml(app.jobTitle || '-')} (${escapeHtml(app.jobCompany || '-')})</div>
           </td>
           <td>
-            <form action="/admin/applications/${app.id}/status" method="POST" style="display:flex;gap:6px;align-items:center;">
-              <select name="status" style="height:32px;padding:4px 8px;border:1px solid var(--hairline);border-radius:6px;font-size:13px;background:#fff;">
+            <form action="/admin/applications/${app.id}/status" method="POST" class="u-display-flex u-gap-6px u-items-center">
+              <select name="status" class="u-h-32px u-p-4px-8px u-border-1px-solid-hairline u-radius-6px u-fs-13px u-bg-hexfff">
                 ${statusOptions}
               </select>
               <button type="submit" class="btn btn-secondary btn-sm">Güncelle</button>
@@ -150,6 +150,7 @@ const AdminViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Admin Panel — İÜ YBS</title>
+        <link rel="icon" href="/favicon.png?v=2" type="image/png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           .admin-two-col {
@@ -198,7 +199,7 @@ const AdminViews = {
             </div>
 
             <!-- 1. KULLANICI & ROL YÖNETİMİ -->
-            <section class="card-base" style="margin-bottom: 24px;">
+            <section class="card-base u-mb-24px">
               <div class="card-title-row">
                 <h2 class="card-heading">Kullanıcı & Rol Yönetimi</h2>
                 <span class="code-inline">users</span>
@@ -221,13 +222,13 @@ const AdminViews = {
             </section>
 
             <!-- 2. BÖLÜMLER & DUYURULAR -->
-            <div class="admin-two-col" style="margin-bottom: 24px;">
+            <div class="admin-two-col u-mb-24px">
               <section class="card-base">
                 <div class="card-title-row">
                   <h2 class="card-heading">Bölümler</h2>
                   <span class="code-inline">departments</span>
                 </div>
-                <form action="/admin/departments" method="POST" style="display:grid;gap:10px;margin-bottom:16px;">
+                <form action="/admin/departments" method="POST" class="u-display-grid u-gap-10px u-mb-16px">
                   <div class="form-grid">
                     <div class="form-group">
                       <label for="dept_code">Kod *</label>
@@ -257,7 +258,7 @@ const AdminViews = {
                   <h2 class="card-heading">Duyurular</h2>
                   <span class="code-inline">announcements</span>
                 </div>
-                <form action="/admin/announcements" method="POST" style="display:grid;gap:10px;margin-bottom:16px;">
+                <form action="/admin/announcements" method="POST" class="u-display-grid u-gap-10px u-mb-16px">
                   <div class="form-grid">
                     <div class="form-group">
                       <label for="ann_title">Başlık *</label>
@@ -293,7 +294,7 @@ const AdminViews = {
                 <div class="table-wrap">
                   <table>
                     <thead><tr><th>ID</th><th>İlan</th><th>İşlemler</th></tr></thead>
-                    <tbody>${jobRows || '<tr><td colspan="3" style="text-align:center;color:var(--steel);">Kayıtlı ilan yok.</td></tr>'}</tbody>
+                    <tbody>${jobRows || '<tr><td colspan="3" class="u-text-center u-color-steel">Kayıtlı ilan yok.</td></tr>'}</tbody>
                   </table>
                 </div>
               </section>
@@ -306,7 +307,7 @@ const AdminViews = {
                 <div class="table-wrap">
                   <table>
                     <thead><tr><th>ID</th><th>Aday / İlan</th><th>Durum Güncelle</th></tr></thead>
-                    <tbody>${applicationRows || '<tr><td colspan="3" style="text-align:center;color:var(--steel);">Kayıtlı başvuru yok.</td></tr>'}</tbody>
+                    <tbody>${applicationRows || '<tr><td colspan="3" class="u-text-center u-color-steel">Kayıtlı başvuru yok.</td></tr>'}</tbody>
                   </table>
                 </div>
               </section>

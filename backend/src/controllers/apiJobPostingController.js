@@ -9,6 +9,18 @@ const JobPostingModel = require('../models/jobPostingModel');
 const DepartmentModel = require('../models/departmentModel');
 const UserModel = require('../models/userModel');
 const RedisService = require('../services/redisService');
+const { isAdmin } = require('../utils/permissions');
+
+// The poster's e-mail is for signed-in members only
+function visibleJob(user, job) {
+  if (user) return job;
+  const { poster_email, ...rest } = job;
+  return rest;
+}
+
+function visibleList(user, payload) {
+  return { ...payload, jobPostings: payload.jobPostings.map(j => visibleJob(user, j)) };
+}
 
 const ApiJobPostingController = {
   /**
@@ -28,7 +40,7 @@ const ApiJobPostingController = {
       const cached = await RedisService.getJson(cacheKey);
       if (cached) {
         res.setHeader('X-Cache', 'HIT');
-        return res.json(cached);
+        return res.json(visibleList(req.user, cached));
       }
 
       const jobPostings = await JobPostingModel.getAll({
@@ -53,7 +65,7 @@ const ApiJobPostingController = {
 
       await RedisService.setJson(cacheKey, payload, 30);
       res.setHeader('X-Cache', 'MISS');
-      res.json(payload);
+      res.json(visibleList(req.user, payload));
     } catch (err) {
       console.error('Error in getJobPostings:', err);
       res.status(500).json({ error: 'İlanlar veritabanından sorgulanırken hata oluştu.' });
@@ -74,7 +86,7 @@ const ApiJobPostingController = {
         });
       }
 
-      res.json({ jobPosting: job });
+      res.json({ jobPosting: visibleJob(req.user, job) });
     } catch (err) {
       console.error('Error in getJobPostingById:', err);
       res.status(500).json({ error: 'İlan detayı sorgulanırken hata oluştu.' });
@@ -84,17 +96,18 @@ const ApiJobPostingController = {
   /**
    * POST /api/job-postings (Direct or Nested)
    * If called on nested route /api/departments/:departmentId/job-postings, departmentId is inherited.
-   * If called on nested route /api/users/:userId/job-postings, posted_by_user_id is inherited.
+   * The poster is the signed-in user; an admin may name someone else.
    */
   async createJobPosting(req, res) {
     try {
       const body = req.body || {};
       const departmentId = req.params.departmentId || body.department_id || null;
-      const userId = req.params.userId || body.posted_by_user_id;
+      // Only an admin may post in someone else's name
+      const userId = (isAdmin(req.user) && (req.params.userId || body.posted_by_user_id)) || req.user.id;
 
-      if (!userId || !body.title || !body.company) {
+      if (!body.title || !body.company) {
         return res.status(400).json({
-          error: 'Yayınlayan kullanıcı ID (posted_by_user_id), ilan başlığı (title) ve şirket (company) zorunludur.'
+          error: 'İlan başlığı (title) ve şirket (company) zorunludur.'
         });
       }
 

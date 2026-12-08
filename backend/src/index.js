@@ -20,6 +20,8 @@ const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const profileRoutes = require('./routes/profileRoutes');
+const panelApiRoutes = require('./routes/panelApiRoutes');
+const { PANEL_DIR } = require('./utils/panelPage');
 const loggerMiddleware = require('./middlewares/loggerMiddleware');
 const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const serverErrorGuardian = require('./middlewares/serverErrorGuardian');
@@ -55,6 +57,28 @@ const swaggerDefinition = {
       get: {
         summary: 'Sağlık Kontrolü (Health Check)',
         responses: { 200: { description: 'Sistem durumu ve zaman damgası JSON yanıtı' } }
+      }
+    },
+    '/api/panel/dashboard': {
+      get: {
+        summary: 'React Panel - Kullanıcı Paneli Verisi (oturum gerekir)',
+        tags: ['Panel'],
+        responses: {
+          200: { description: '{ user, roleProfile, myApplications, myJobPostings, availableMentors, mentorshipRequests, recentAnnouncements }' },
+          401: { description: 'Oturum yok' },
+          403: { description: 'Hesap pasif' }
+        }
+      }
+    },
+    '/api/panel/admin': {
+      get: {
+        summary: 'React Panel - Yönetici Paneli Verisi (yalnızca admin)',
+        tags: ['Panel'],
+        responses: {
+          200: { description: '{ user, users, departments, announcements, jobPostings, applications }' },
+          401: { description: 'Oturum yok' },
+          403: { description: 'Yetkisiz' }
+        }
       }
     },
     '/api/users': {
@@ -381,7 +405,7 @@ const swaggerDefinition = {
             'application/json': {
               schema: {
                 type: 'object',
-                example: { posted_by_user_id: 1, title: 'Yazılım Stajyeri', company: 'Google', job_type: 'Internship', description: 'Stajyer ilanı' }
+                example: { title: 'Yazılım Stajyeri', company: 'Google', job_type: 'Internship', description: 'Stajyer ilanı' }
               }
             }
           }
@@ -434,7 +458,7 @@ const swaggerDefinition = {
             'application/json': {
               schema: {
                 type: 'object',
-                example: { posted_by_user_id: 1, department_id: 1, title: 'Full Stack Dev', company: 'Acme', job_type: 'Full-time', description: 'İlan metni' }
+                example: { department_id: 1, title: 'Full Stack Dev', company: 'Acme', job_type: 'Full-time', description: 'İlan metni' }
               }
             }
           }
@@ -480,7 +504,7 @@ const swaggerDefinition = {
             'application/json': {
               schema: {
                 type: 'object',
-                example: { job_posting_id: 1, applicant_user_id: 12, resume_url: 'https://cv.link', cover_letter: 'Niyet mektubu' }
+                example: { job_posting_id: 1, resume_url: 'https://cv.link', cover_letter: 'Niyet mektubu' }
               }
             }
           }
@@ -525,7 +549,7 @@ const swaggerDefinition = {
             'application/json': {
               schema: {
                 type: 'object',
-                example: { applicant_user_id: 12, resume_url: 'https://cv.link', cover_letter: 'Ön yazı' }
+                example: { resume_url: 'https://cv.link', cover_letter: 'Ön yazı' }
               }
             }
           }
@@ -570,6 +594,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(attachCurrentUser);
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/panel-assets', express.static(PANEL_DIR));
 
 // Swagger UI rotası (/api/swagger)
 app.use('/api/swagger', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
@@ -644,6 +669,7 @@ app.use('/api/announcements', apiAnnouncementRoutes);
 app.use('/api/departments', apiDepartmentRoutes);
 app.use('/api/job-postings', apiJobPostingRoutes);
 app.use('/api/applications', apiApplicationRoutes);
+app.use('/api/panel', panelApiRoutes);
 
 // 2. Nested REST API Routes (Child Resources with mergeParams)
 app.use('/api/departments/:departmentId/job-postings', apiJobPostingRoutes);

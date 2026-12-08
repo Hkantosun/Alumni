@@ -28,7 +28,7 @@ const ProfileController = {
         return res.redirect(`/users/${targetId}?err=${encodeURIComponent('Kullanıcı bulunamadı.')}`);
       }
       await RedisService.del('cache:home:data');
-      return res.redirect(`/users/${targetId}?msg=${encodeURIComponent('Profil ayarlarınız başarıyla güncellendi.')}`);
+      return res.redirect(`/users/${targetId}?msg=${encodeURIComponent('Profiliniz güncellendi.')}`);
     } catch (err) {
       return res.redirect(`/users/${targetId}?err=${encodeURIComponent(err.message || 'Profil güncellenemedi.')}`);
     }
@@ -53,10 +53,7 @@ const ProfileController = {
       await UserModel.updateAvatar(targetId, uploaded.url);
       await RedisService.del('cache:home:data');
 
-      const msg = uploaded.storage === 'cloudinary'
-        ? 'Profil fotoğrafınız Cloudinary üzerine başarıyla yüklendi.'
-        : 'Profil fotoğrafınız başarıyla yüklendi.';
-      return res.redirect(`/users/${targetId}?msg=${encodeURIComponent(msg)}`);
+      return res.redirect(`/users/${targetId}?msg=${encodeURIComponent('Profil fotoğrafınız güncellendi.')}`);
     } catch (err) {
       return res.redirect(`/users/${targetId}?err=${encodeURIComponent(err.message || 'Fotoğraf yüklenemedi.')}`);
     }
@@ -79,10 +76,7 @@ const ProfileController = {
       });
 
       await UserModel.updateResume(targetId, uploaded.url);
-      const msg = uploaded.storage === 'cloudinary'
-        ? 'PDF özgeçmişiniz Cloudinary üzerine başarıyla yüklendi.'
-        : 'PDF özgeçmişiniz başarıyla yüklendi.';
-      return res.redirect(`/users/${targetId}?msg=${encodeURIComponent(msg)}`);
+      return res.redirect(`/users/${targetId}?msg=${encodeURIComponent('Özgeçmişiniz yüklendi.')}`);
     } catch (err) {
       return res.redirect(`/users/${targetId}?err=${encodeURIComponent(err.message || 'CV yüklenemedi.')}`);
     }

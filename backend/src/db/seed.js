@@ -6,13 +6,13 @@ const {
   studentProfileFactory,
   academicProfileFactory,
   jobExperienceFactory,
-  jobPostingFactory,
   applicationFactory,
   mentorshipRequestFactory,
   eventFactory,
   eventRsvpFactory,
   announcementFactory
 } = require('./factories');
+const insertJobPostings = require('./jobPostingSeed');
 
 async function seedDatabase({ clean = false } = {}) {
   const client = await pool.connect();
@@ -43,11 +43,11 @@ async function seedDatabase({ clean = false } = {}) {
 
     // 1. Seed Departments
     const departmentDefs = [
-      { code: 'CENG', name: 'Bilgisayar Mühendisliği', faculty: 'Mühendislik Fakültesi', description: 'Yazılım, Yapay Zekâ ve Bilgisayar Bilimleri.' },
-      { code: 'EEE', name: 'Elektrik-Elektronik Mühendisliği', faculty: 'Mühendislik Fakültesi', description: 'Elektronik, Haberleşme, Sinyal İşleme ve Güç Sistemleri.' },
-      { code: 'IE', name: 'Endüstri Mühendisliği', faculty: 'Mühendislik Fakültesi', description: 'Sistem Analizi, Optimizasyon ve Tedarik Zinciri.' },
-      { code: 'ME', name: 'Makine Mühendisliği', faculty: 'Mühendislik Fakültesi', description: 'Termodinamik, Robotik ve Mekatronik Tasarım.' },
-      { code: 'BA', name: 'İşletme ve Yönetim Bilimleri', faculty: 'İktisadi ve İdari Bilimler Fakültesi', description: 'Girişimcilik, Finans ve Stratejik Yönetim.' }
+      { code: 'YBS', name: 'Yönetim Bilişim Sistemleri', faculty: 'İktisat Fakültesi', description: 'İşletme ile bilişimin kesiştiği alan: bilgi sistemleri, veri yönetimi ve dijital dönüşüm.' },
+      { code: 'IKT', name: 'İktisat', faculty: 'İktisat Fakültesi', description: 'Üretim, tüketim, piyasalar ve para politikası üzerine iktisat kuramı ve uygulaması.' },
+      { code: 'EKO', name: 'Ekonometri', faculty: 'İktisat Fakültesi', description: 'İktisadi verinin istatistik ve matematikle ölçülmesi, modellenmesi ve öngörülmesi.' },
+      { code: 'MLY', name: 'Maliye', faculty: 'İktisat Fakültesi', description: 'Kamu gelirleri, bütçe, vergi sistemi ve kamu ekonomisi.' },
+      { code: 'ISL', name: 'İşletme', faculty: 'İktisat Fakültesi', description: 'Yönetim, finans, pazarlama, muhasebe ve girişimcilik.' }
     ];
 
     const departmentIds = [];
@@ -166,44 +166,12 @@ async function seedDatabase({ clean = false } = {}) {
     }
     console.log(`✅ Seeded ${studentUserIds.length} students with student profiles.`);
 
-    // 6. Seed Job Postings (with department_id assignments)
-    const jobPostingIds = [];
-    const jobTemplates = [
-      { title: 'Kıdemli Backend Geliştirici (Node.js & Go)', company: 'Trendyol Tech', location: 'İstanbul', job_type: 'Full-time', deptIdx: 0 },
-      { title: 'Yapay Zekâ ve Bilgisayarlı Görü Araştırmacısı', company: 'TÜBİTAK BİLGEM', location: 'Kocaeli (Gebze)', job_type: 'Full-time', deptIdx: 0 },
-      { title: 'Yazılım Mühendisliği Yaz Stajyeri', company: 'Google Türkiye', location: 'İstanbul / Hibrit', job_type: 'Internship', deptIdx: 0 },
-      { title: 'Gömülü Yazılım ve İHA Aviyonik Mühendisi', company: 'Baykar Savunma', location: 'İstanbul', job_type: 'Full-time', deptIdx: 1 },
-      { title: 'Donanım Tasarım ve Güç Elektroniği Mühendisi', company: 'Aselsan', location: 'Ankara', job_type: 'Full-time', deptIdx: 1 },
-      { title: 'Tedarik Zinciri ve Lojistik Optimizasyon Uzmanı', company: 'Hepsiburada', location: 'İstanbul', job_type: 'Full-time', deptIdx: 2 },
-      { title: 'Üretim Planlama ve Kalite Stajyeri', company: 'Arçelik Global', location: 'Eskişehir', job_type: 'Internship', deptIdx: 2 },
-      { title: 'Mekatronik ve Robotik Sistemler Mühendisi', company: 'TOGG', location: 'Bursa (Gemlik)', job_type: 'Full-time', deptIdx: 3 },
-      { title: 'Finansal Analist ve Yatırım Danışmanı', company: 'İş Portföy Yönetimi', location: 'İstanbul', job_type: 'Full-time', deptIdx: 4 },
-      { title: 'Ürün Yöneticisi (Product Manager)', company: 'Getir Tech', location: 'Remote', job_type: 'Remote', deptIdx: null },
-      { title: 'Küresel Pazarlama ve Büyüme Uzmanı', company: 'Peak Games', location: 'İstanbul', job_type: 'Full-time', deptIdx: null },
-      { title: 'Genel Yetenek Yeni Mezun Programı 2026', company: 'Turkcell', location: 'İstanbul / Hibrit', job_type: 'Full-time', deptIdx: null }
-    ];
-
-    for (let i = 0; i < jobTemplates.length; i++) {
-      const tmpl = jobTemplates[i];
-      const posterId = alumniUserIds[i % alumniUserIds.length] || adminId;
-      const deptId = tmpl.deptIdx !== null && departmentIds[tmpl.deptIdx] ? departmentIds[tmpl.deptIdx] : null;
-
-      const job = jobPostingFactory(posterId, deptId, {
-        title: tmpl.title,
-        company: tmpl.company,
-        location: tmpl.location,
-        job_type: tmpl.job_type,
-        description: `${tmpl.company} ekibimizde ${tmpl.title} pozisyonunda görev alacak, takım çalışmasına yatkın ve yenilikçi teknolojiler geliştirecek çalışma arkadaşları arıyoruz.`
-      });
-
-      const { rows } = await client.query(`
-        INSERT INTO job_postings (posted_by_user_id, department_id, title, company, location, job_type, description, application_link, is_active, expires_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        RETURNING id;
-      `, [job.posted_by_user_id, job.department_id, job.title, job.company, job.location, job.job_type, job.description, job.application_link, job.is_active, job.expires_at]);
-
-      jobPostingIds.push(rows[0].id);
-    }
+    // 6. Seed Job Postings (three per department, from data/jobPostings.js)
+    const departmentIdsByCode = Object.fromEntries(departmentDefs.map((d, i) => [d.code, departmentIds[i]]));
+    const jobPostingIds = await insertJobPostings(client, {
+      departmentIdsByCode,
+      posterIds: alumniUserIds.length ? alumniUserIds : [adminId]
+    });
     console.log(`✅ Seeded ${jobPostingIds.length} job postings across departments.`);
 
     // 6.1 Seed Applications (Applications submitted by students to job postings)
@@ -238,10 +206,10 @@ async function seedDatabase({ clean = false } = {}) {
     // 8. Seed Events & RSVPs
     const eventIds = [];
     const eventTitles = [
-      '🎓 2026 Geleneksel Mezunlar Günü & Pilav Şenliği',
-      '💼 Teknoloji ve Yapay Zekâ Kariyer Zirvesi',
-      '🤝 Mezun-Öğrenci Mentörlük Buluşması ve Panel',
-      '🚀 Start-up Kurucusu Mezunlarımızla Girişimcilik Söyleşisi'
+      '2026 Geleneksel Mezunlar Günü',
+      'Teknoloji ve Yapay Zekâ Kariyer Zirvesi',
+      'Mezun-Öğrenci Mentörlük Buluşması',
+      'Girişimci Mezunlarla Söyleşi'
     ];
 
     for (const title of eventTitles) {
@@ -270,12 +238,7 @@ async function seedDatabase({ clean = false } = {}) {
     console.log(`✅ Seeded ${eventIds.length} events with multiple RSVPs.`);
 
     // 9. Seed Announcements
-    const announcementDefs = [
-      { title: '🎓 2026 Mezunlar Buluşması Tarihleri Açıklandı', category: 'Etkinlik', is_pinned: true },
-      { title: '💼 Mezunlar İçin Staj & İş İlanları Portalı Yayında', category: 'Kariyer & İş', is_pinned: true },
-      { title: '🤝 2026-2027 Güz Dönemi Mentörlük Başvuruları Başladı', category: 'Duyuru', is_pinned: false },
-      { title: '📚 Lisansüstü Burs ve Araştırma Görevlisi İlanları', category: 'Akademik', is_pinned: false }
-    ];
+    const announcementDefs = require('../data/announcements');
 
     for (const def of announcementDefs) {
       const ann = announcementFactory(adminId, def);

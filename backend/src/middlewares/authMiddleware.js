@@ -14,6 +14,8 @@ const { logErrorToFile } = require('../utils/fileLogger');
 
 const { escapeHtml } = MintlifyTheme;
 
+const ROLE_NAMES = { admin: 'yönetici', academic_staff: 'akademik personel', alumni: 'mezun', student: 'öğrenci' };
+
 function isApiRequest(req) {
   const path = req.originalUrl || req.url || '';
   return path.startsWith('/api') || (req.accepts('json') && !req.accepts('html'));
@@ -43,7 +45,7 @@ function sendAuthError(req, res, { statusCode, errorTitle, reason }) {
   }
 
   if (statusCode === 401) {
-    return res.redirect(302, '/login');
+    return res.redirect(302, method === 'GET' ? `/login?next=${encodeURIComponent(path)}` : '/login');
   }
 
   return res.status(statusCode).send(`
@@ -65,7 +67,7 @@ function sendAuthError(req, res, { statusCode, errorTitle, reason }) {
             <p style="font-size: 15px; color: var(--steel); margin-bottom: 24px;">${escapeHtml(reason)}</p>
             <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
               <a href="/home" class="btn btn-primary">Ana Sayfaya Dön</a>
-              <a href="/login" class="btn btn-secondary">Giriş Yap</a>
+              ${req.user ? '' : '<a href="/login" class="btn btn-secondary">Giriş Yap</a>'}
             </div>
           </div>
         </div>
@@ -174,7 +176,7 @@ function authorize(...allowedRoles) {
       return sendAuthError(req, res, {
         statusCode: 403,
         errorTitle: 'Forbidden',
-        reason: `Bu işlem için yetkiniz bulunmamaktadır. Gerekli roller: [${normalizedAllowed.join(', ')}].`
+        reason: `Bu işlem için yetkiniz bulunmamaktadır. Gerekli roller: ${normalizedAllowed.map(r => ROLE_NAMES[r] || r).join(', ')}.`
       });
     }
 
@@ -220,5 +222,6 @@ module.exports = {
   authenticate,
   checkAccountStatus,
   authorize,
-  requireOwnership
+  requireOwnership,
+  sendAuthError
 };

@@ -1,0 +1,6 @@
+.env
+.git
+**/node_modules
+logs
+backend/src/public/videos
+backend/src/public/uploads

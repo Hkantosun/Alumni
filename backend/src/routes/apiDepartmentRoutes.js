@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const ApiDepartmentController = require('../controllers/apiDepartmentController');
+const { adminOnly } = require('../middlewares/accessMiddleware');
 
 /**
  * REST API Routes for Department resources
@@ -12,16 +13,16 @@ const ApiDepartmentController = require('../controllers/apiDepartmentController'
 router.get('/', ApiDepartmentController.getDepartments);
 
 // POST /api/departments - Create new department
-router.post('/', ApiDepartmentController.createDepartment);
+router.post('/', adminOnly, ApiDepartmentController.createDepartment);
 
 // GET /api/departments/:id - Get specific department by ID
 router.get('/:id', ApiDepartmentController.getDepartmentById);
 
 // PUT /api/departments/:id - Update department
-router.put('/:id', ApiDepartmentController.updateDepartment);
+router.put('/:id', adminOnly, ApiDepartmentController.updateDepartment);
 
 // DELETE /api/departments/:id - Delete department
-router.delete('/:id', ApiDepartmentController.deleteDepartment);
+router.delete('/:id', adminOnly, ApiDepartmentController.deleteDepartment);
 
 // Nested Route:
 // GET /api/departments/:departmentId/job-postings - Get job postings for specific department

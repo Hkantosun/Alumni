@@ -64,7 +64,7 @@ const ApiAnnouncementController = {
         });
       }
 
-      const newAnnouncement = await AnnouncementModel.create(payload);
+      const newAnnouncement = await AnnouncementModel.create({ ...payload, author_id: req.user.id });
 
       res.status(201).json({
         message: 'Duyuru başarıyla oluşturuldu ve veritabanına kaydedildi',

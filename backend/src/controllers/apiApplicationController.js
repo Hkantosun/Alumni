@@ -8,7 +8,8 @@
 
 const ApplicationModel = require('../models/applicationModel');
 const JobPostingModel = require('../models/jobPostingModel');
-const UserModel = require('../models/userModel');
+const { canViewApplication, canApplyTo } = require('../utils/permissions');
+const { forbidden } = require('../middlewares/accessMiddleware');
 
 const ApiApplicationController = {
   /**
@@ -24,13 +25,14 @@ const ApiApplicationController = {
       const userId = req.params.userId || req.query.userId;
       const { status, sortBy = 'id', order = 'desc' } = req.query;
 
-      const applications = await ApplicationModel.getAll({
+      const found = await ApplicationModel.getAll({
         jobPostingId,
         userId,
         status,
         sortBy,
         order
       });
+      const applications = found.filter(a => canViewApplication(req.user, a));
 
       res.json({
         count: applications.length,
@@ -71,17 +73,16 @@ const ApiApplicationController = {
   /**
    * POST /api/applications (Direct or Nested)
    * If called on /api/job-postings/:jobPostingId/applications, job_posting_id is inherited.
-   * If called on /api/users/:userId/applications, applicant_user_id is inherited.
+   * The applicant is always the signed-in user.
    */
   async createApplication(req, res) {
     try {
       const body = req.body || {};
       const jobPostingId = req.params.jobPostingId || body.job_posting_id;
-      const applicantUserId = req.params.userId || body.applicant_user_id;
 
-      if (!jobPostingId || !applicantUserId) {
+      if (!jobPostingId) {
         return res.status(400).json({
-          error: 'İlan ID (job_posting_id) ve Başvuran Kullanıcı ID (applicant_user_id) zorunludur.'
+          error: 'İlan ID (job_posting_id) zorunludur.'
         });
       }
 
@@ -93,20 +94,15 @@ const ApiApplicationController = {
         });
       }
 
-      // Check user exists
-      const user = await UserModel.getById(applicantUserId);
-      if (!user) {
-        return res.status(404).json({
-          error: `ID'si ${applicantUserId} olan kullanıcı bulunamadı.`
-        });
+      if (!canApplyTo(req.user, job)) {
+        return forbidden(req, res, 'Kendi yayınladığınız ilana başvuramazsınız.');
       }
 
       const application = await ApplicationModel.create({
         job_posting_id: jobPostingId,
-        applicant_user_id: applicantUserId,
+        applicant_user_id: req.user.id,
         resume_url: body.resume_url,
-        cover_letter: body.cover_letter,
-        status: body.status || 'pending'
+        cover_letter: body.cover_letter
       });
 
       res.status(201).json({

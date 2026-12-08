@@ -250,8 +250,8 @@ erDiagram
 | Sütun Adı | Veri Tipi | Kısıtlar (Constraints) | Açıklama |
 |---|---|---|---|
 | `id` | `SERIAL` | `PRIMARY KEY` | Benzersiz bölüm ID |
-| `code` | `VARCHAR(20)` | `NOT NULL`, `UNIQUE` | Bölüm kodu (ör. `CENG`, `EEE`, `ME`) |
-| `name` | `VARCHAR(150)` | `NOT NULL` | Bölüm adı (ör. Bilgisayar Mühendisliği) |
+| `code` | `VARCHAR(20)` | `NOT NULL`, `UNIQUE` | Bölüm kodu (ör. `YBS`, `IKT`, `EKO`) |
+| `name` | `VARCHAR(150)` | `NOT NULL` | Bölüm adı (ör. Yönetim Bilişim Sistemleri) |
 | `faculty` | `VARCHAR(150)` | `NOT NULL` | Bağlı olduğu fakülte adı |
 | `description` | `TEXT` | `NULL` | Bölüm hakkında kısa bilgi |
 | `created_at` | `TIMESTAMP` | `NOT NULL`, `DEFAULT NOW()` | Kayıt tarihi |

@@ -13,8 +13,15 @@ const {
   setSessionCookie,
   clearSessionCookie
 } = require('../utils/sessionAuth');
+const { CLEAR_RETURN_COOKIE, safePath, rememberReturnPath, getReturnPath } = require('../utils/returnTo');
 
 const ALLOWED_SELF_REGISTER_ROLES = ['alumni', 'student', 'academic_staff'];
+
+
+const REGISTER_REASONS = {
+  basvuru: 'İlana başvurmak için önce kayıt olun.',
+  ilan: 'İlan yayınlamak için önce kayıt olun. İlanları mezunlar ve akademik personel yayınlayabilir.'
+};
 
 const AuthController = {
   /**
@@ -22,8 +29,12 @@ const AuthController = {
    */
   async renderRegister(req, res, next) {
     try {
+      if (req.user) {
+        return res.redirect(safePath(req.query.next) || '/home');
+      }
+      rememberReturnPath(req, res);
       const departments = await DepartmentModel.getAll();
-      res.send(AuthViews.renderRegisterPage({ departments }));
+      res.send(AuthViews.renderRegisterPage({ departments, info: REGISTER_REASONS[req.query.reason] || null }));
     } catch (err) {
       next(err);
     }
@@ -157,7 +168,10 @@ const AuthController = {
     if (req.user) {
       return res.redirect('/home');
     }
-    const info = req.query.loggedOut ? 'Oturumunuz güvenli bir şekilde sonlandırıldı.' : null;
+    rememberReturnPath(req, res);
+    let info = null;
+    if (req.query.loggedOut) info = 'Oturumunuz güvenli bir şekilde sonlandırıldı.';
+    else if (req.query.next) info = 'Bu sayfayı görmek için giriş yapın. Hesabınız yoksa önce kayıt olun.';
     res.send(AuthViews.renderLoginPage({ info }));
   },
 
@@ -212,7 +226,8 @@ const AuthController = {
       const token = signSessionToken(user, ttlSeconds);
       setSessionCookie(res, token, ttlSeconds);
 
-      return res.redirect('/home');
+      res.append('Set-Cookie', CLEAR_RETURN_COOKIE);
+      return res.redirect(getReturnPath(req) || '/home');
     } catch (err) {
       next(err);
     }
@@ -544,10 +559,11 @@ const AuthController = {
         const sessionToken = signSessionToken(user, ttlSeconds);
         res.setHeader('Set-Cookie', [
           `${OAuthService.STATE_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-          `alumni_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlSeconds}`
+          `alumni_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlSeconds}`,
+          CLEAR_RETURN_COOKIE
         ]);
 
-        return res.redirect('/dashboard');
+        return res.redirect(getReturnPath(req) || '/dashboard');
       } catch (err) {
         console.error(`OAuth ${provider} callback error:`, err.message);
         return res.status(400).send(

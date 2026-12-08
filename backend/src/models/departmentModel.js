@@ -28,12 +28,12 @@ const DepartmentModel = {
     const validSortFields = {
       id: 'd.id',
       code: 'd.code',
-      name: 'd.name',
+      name: 'd.name COLLATE "tr-x-icu"',
       faculty: 'd.faculty',
       created_at: 'd.created_at'
     };
 
-    const sortColumn = validSortFields[sortBy.toLowerCase()] || 'd.name';
+    const sortColumn = validSortFields[sortBy.toLowerCase()] || validSortFields.name;
     const sortDirection = order.toLowerCase() === 'desc' ? 'DESC' : 'ASC';
 
     const query = `
@@ -66,7 +66,7 @@ const DepartmentModel = {
   },
 
   /**
-   * Find a department by its code (e.g. 'CENG').
+   * Find a department by its code (e.g. 'YBS').
    */
   async getByCode(code) {
     if (!code) return null;

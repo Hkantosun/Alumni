@@ -1,6 +1,6 @@
 /**
  * Announcement View Layer - Responsible for generating HTML representations for Announcement Web Pages.
- * Styled consistently with DESIGN.md (Mintlify Design System) via MintlifyTheme.
+ * Styled consistently with brand.md via MintlifyTheme.
  * Full CRUD View Templates:
  *   1. Listing View (GET /announcements -> Read All)
  *   2. Detail View (GET /announcements/:id -> Read One)
@@ -13,6 +13,74 @@
 const MintlifyTheme = require('./mintlifyTheme');
 const { escapeHtml } = MintlifyTheme;
 
+const { displayTitle, formatDate, excerpt, announcementRow, getAnnouncementRowStyles } = require('./announcementShared');
+
+const CATEGORIES = ['Genel', 'Etkinlik', 'Kariyer & İş', 'Akademik', 'Burs & Destek'];
+
+function categoryOptions(selected) {
+  const values = selected && !CATEGORIES.includes(selected) ? [...CATEGORIES, selected] : CATEGORIES;
+  return values.map(c => `<option value="${escapeHtml(c)}"${c === selected ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+}
+
+function getListStyles() {
+  return `
+    ${getAnnouncementRowStyles()}
+    .an-page { padding-top: clamp(36px, 4vw, 64px); padding-bottom: clamp(72px, 8vw, 128px); }
+    .an-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 40px; flex-wrap: wrap; }
+    .an-h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(44px, 5.4vw, 76px); line-height: 1; letter-spacing: -0.03em; color: var(--ink); }
+    .an-lead { margin-top: 14px; max-width: 52ch; font-size: 18px; line-height: 1.55; color: var(--charcoal); }
+
+    .an-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; margin-top: clamp(28px, 3vw, 44px); padding-bottom: 20px; border-bottom: 1px solid var(--ink); }
+    .an-cats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .an-cats a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: 999px; font-size: 15px; color: var(--charcoal); text-decoration: none; transition: border-color 0.2s ease, background-color 0.2s ease; }
+    .an-cats a span { font-size: 13px; color: var(--steel); }
+    .an-cats a:hover { border-color: var(--ink); color: var(--ink); }
+    .an-cats a[aria-current] { border-color: var(--ink); background-color: var(--ink); color: #ffffff; }
+    .an-cats a[aria-current] span { color: rgba(255, 255, 255, 0.7); }
+    .an-search { position: relative; flex: 0 1 300px; }
+    .an-search input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--rounded-sm); background-color: #ffffff; font: inherit; font-size: 15px; color: var(--ink); }
+    .an-search input:focus { outline: none; border-color: var(--brand-green); box-shadow: 0 0 0 1px var(--brand-green); }
+
+    .an-featured { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px; margin-top: 32px; }
+    .an-card { position: relative; display: flex; flex-direction: column; padding: clamp(22px, 2.4vw, 32px); background-color: var(--sand); border-radius: var(--rounded-md); }
+    .an-card .an-title { font-size: clamp(24px, 2.2vw, 32px); }
+    .an-card .an-excerpt { -webkit-line-clamp: 3; }
+    .an-card-date { margin-top: auto; padding-top: 18px; font-size: 14px; color: var(--steel); }
+    .an-card:hover .an-title a { text-decoration-color: currentColor; }
+
+    .an-month { margin-top: clamp(36px, 4vw, 56px); }
+    .an-month[hidden] { display: none; }
+    .an-month-h { padding-bottom: 12px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--steel); }
+    .an-tools { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; margin-top: 10px; font-size: 15px; }
+    .an-tools a, .an-tools button { padding: 6px 0; border: 0; background: none; font: inherit; color: var(--steel); text-decoration: none; cursor: pointer; }
+    .an-tools a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+    .an-tools button:hover { color: var(--brand-error); text-decoration: underline; text-underline-offset: 4px; }
+    .an-empty { padding: 56px 0; font-size: 17px; color: var(--steel); }
+
+    .ann-new summary { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 22px; border-radius: var(--rounded-sm); background-color: var(--ink); font-size: 15px; font-weight: 600; color: #ffffff; cursor: pointer; list-style: none; }
+    .ann-new summary::-webkit-details-marker { display: none; }
+    .ann-new[open] summary { background-color: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .ann-form { margin-top: 20px; padding: clamp(20px, 3vw, 36px); background-color: var(--sand); border-radius: var(--rounded-md); }
+    .ann-form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .full-width { grid-column: 1 / -1; }
+    .ann-form-end { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .checkbox-group { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--charcoal); }
+    .checkbox-group input { width: 18px; height: 18px; accent-color: var(--brand-green-deep); cursor: pointer; }
+    .checkbox-group label { cursor: pointer; }
+    .an-new-wrap { flex: 1 0 100%; }
+    .an-new-wrap:not(:has(details[open])) { flex: 0 0 auto; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .an-row, .an-card { animation: an-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      @keyframes an-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    }
+    @media (max-width: 760px) {
+      .ann-form-grid { grid-template-columns: 1fr; }
+      .an-search { flex: 1 1 100%; }
+    }
+  `;
+}
+
 function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green' }) {
   return `
     <!DOCTYPE html>
@@ -21,6 +89,7 @@ function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${escapeHtml(title)} — İÜ YBS</title>
+      <link rel="icon" href="/favicon.png?v=2" type="image/png">
       <style>
         ${MintlifyTheme.getBaseStyles()}
       </style>
@@ -28,11 +97,11 @@ function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green
     <body>
       ${MintlifyTheme.renderHeader('announcements')}
       <main class="page-main">
-        <div class="page-container" style="max-width: 560px; margin-top: 64px;">
-          <div class="card-base" style="text-align: center; padding: 36px;">
-            <span class="${badgeClass}" style="margin-bottom: 14px;">${escapeHtml(badgeText)}</span>
-            <h1 style="font-size: 24px; font-weight: 600; color: var(--ink); margin-bottom: 10px;">${escapeHtml(title)}</h1>
-            <p style="font-size: 15px; color: var(--steel); margin-bottom: 24px;">${message}</p>
+        <div class="page-container u-maxw-560px u-mt-64px">
+          <div class="card-base u-text-center u-p-36px">
+            <span class="${badgeClass} u-mb-14px">${escapeHtml(badgeText)}</span>
+            <h1 class="page-title u-mb-10px">${escapeHtml(title)}</h1>
+            <p class="u-fs-15px u-color-steel u-mb-24px">${message}</p>
             <a href="/announcements" class="btn btn-primary">Duyuru Listesine Dön</a>
           </div>
         </div>
@@ -43,34 +112,59 @@ function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green
   `;
 }
 
+const { getCurrentUser } = require('../utils/sessionAuth');
+const { canAnnounce, canManageAnnouncement } = require('../utils/permissions');
+
 const AnnouncementViews = {
   /**
    * 1. READ ALL - Render Announcement Listing HTML View (GET /announcements)
    */
-  renderAnnouncementListPage(announcements) {
-    const pinnedCount = announcements.filter(a => a.isPinned).length;
+  renderAnnouncementListPage(announcements, { categoryFilter, all = announcements } = {}) {
+    const viewer = getCurrentUser();
+    const mayAnnounce = canAnnounce(viewer);
+    const isCurrent = c => String(categoryFilter || '').toLocaleLowerCase('tr') === c.toLocaleLowerCase('tr');
+    const counts = {};
+    all.forEach(a => { const c = a.category || 'Genel'; counts[c] = (counts[c] || 0) + 1; });
+    const cats = [
+      `<a href="/announcements"${categoryFilter ? '' : ' aria-current="page"'}>Tümü <span>${all.length}</span></a>`,
+      ...Object.keys(counts).sort((x, y) => x.localeCompare(y, 'tr')).map(c => `<a href="/announcements?category=${encodeURIComponent(c)}"${isCurrent(c) ? ' aria-current="page"' : ''}>${escapeHtml(c)} <span>${counts[c]}</span></a>`)
+    ].join('');
 
-    const rows = announcements.length > 0
-      ? announcements.map(a => `
-          <tr>
-            <td><span class="code-inline">#${a.id}</span></td>
-            <td>
-              <strong style="color: var(--ink); font-weight: 600;">${escapeHtml(a.title || '-')}</strong>
-              ${a.isPinned ? '<span class="badge-warn" style="margin-left: 8px;">📌 Sabitlendi</span>' : ''}
-            </td>
-            <td><span class="badge-tag">${escapeHtml(a.category || 'Genel')}</span></td>
-            <td style="color: var(--steel);">${escapeHtml(a.author || 'Sistem Yöneticisi')}</td>
-            <td style="color: var(--steel); font-size: 13px;">${a.createdAt ? new Date(a.createdAt).toLocaleDateString('tr-TR') : '-'}</td>
-            <td class="action-cells">
-              <a href="/announcements/${a.id}" class="btn btn-secondary btn-sm">Detay</a>
-              <a href="/announcements/${a.id}/edit" class="btn btn-warn btn-sm">Düzenle</a>
-              <form action="/announcements/${a.id}/delete" method="POST" style="display:inline;" onsubmit="return confirm('Bu duyuruyu silmek istediğinizden emin misiniz?');">
-                <button type="submit" class="btn btn-danger btn-sm">Sil</button>
-              </form>
-            </td>
-          </tr>
-        `).join('')
-      : `<tr><td colspan="6" style="text-align: center; color: var(--steel); padding: 32px;">Henüz kayıtlı bir duyuru bulunmamaktadır. Yukarıdaki formu kullanarak ilk duyuruyu ekleyebilirsiniz.</td></tr>`;
+    const tools = a => canManageAnnouncement(viewer, a) ? `<div class="an-tools">
+                    <a href="/announcements/${a.id}/edit" aria-label="Düzenle: ${escapeHtml(displayTitle(a.title))}">Düzenle</a>
+                    <form action="/announcements/${a.id}/delete" method="POST" class="u-m-0" onsubmit="return confirm('Bu duyuruyu silmek istediğinizden emin misiniz?');">
+                      <button type="submit" aria-label="Sil: ${escapeHtml(displayTitle(a.title))}">Sil</button>
+                    </form>
+                  </div>` : '';
+
+    const newest = (x, y) => new Date(y.createdAt) - new Date(x.createdAt);
+    // Pinned notices lead the page; on a category page everything is one list
+    const pinned = categoryFilter ? [] : announcements.filter(a => a.isPinned).sort(newest).slice(0, 2);
+    const rest = announcements.filter(a => !pinned.includes(a)).sort(newest);
+
+    const featured = pinned.length ? `
+            <section class="an-featured" aria-label="Öne çıkan duyurular">${pinned.map(a => `
+              <article class="an-card" data-category="${escapeHtml(a.category || 'Genel')}" data-search="${escapeHtml(`${displayTitle(a.title)} ${a.content || ''} ${a.category || ''}`.toLocaleLowerCase('tr'))}">
+                <p class="an-kicker">${escapeHtml(a.category || 'Genel')}<span class="an-pin">Sabitlendi</span></p>
+                <h2 class="an-title"><a href="/announcements/${a.id}">${escapeHtml(displayTitle(a.title))}</a></h2>
+                <p class="an-excerpt">${escapeHtml(excerpt(a.content, 220))}</p>
+                <p class="an-card-date">${formatDate(a.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                ${tools(a)}
+              </article>`).join('')}
+            </section>` : '';
+
+    const months = [];
+    rest.forEach(a => {
+      const key = formatDate(a.createdAt, { month: 'long', year: 'numeric' }) || 'Tarihsiz';
+      const group = months.find(m => m.key === key) || months[months.push({ key, items: [] }) - 1];
+      group.items.push(a);
+    });
+    const list = months.map(m => `
+            <section class="an-month">
+              <h2 class="an-month-h">${escapeHtml(m.key)}</h2>
+              <ul class="an-list">${m.items.map(a => announcementRow(a, { extra: tools(a) })).join('')}
+              </ul>
+            </section>`).join('');
 
     return `
       <!DOCTYPE html>
@@ -78,130 +172,85 @@ const AnnouncementViews = {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Duyurular & Etkinlikler — İÜ YBS</title>
+        <title>Duyurular — İÜ YBS</title>
+        <link rel="icon" href="/favicon.png?v=2" type="image/png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
-          .ann-form-grid {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr;
-            gap: 14px;
-            margin-bottom: 14px;
-          }
-          .full-width { grid-column: 1 / -1; }
-          .checkbox-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-          }
-          .checkbox-group input {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--brand-green-deep);
-            cursor: pointer;
-          }
-          @media (max-width: 820px) {
-            .ann-form-grid { grid-template-columns: 1fr; }
-          }
+          ${getListStyles()}
         </style>
       </head>
       <body>
         ${MintlifyTheme.renderHeader('announcements')}
 
         <main class="page-main">
-          <div class="page-container">
-            <div class="page-header-block">
+          <div class="container an-page">
+            <header class="an-head">
               <div>
-                <span class="section-kicker"><span class="mint-dot"></span> GÜNDEM & ETKİNLİK</span>
-                <h1 class="page-title">Duyurular & Etkinlikler</h1>
-                <p class="page-subtitle">Bölüm duyurularını, kariyer günlerini ve mezun buluşmalarını yayınlayın ve yönetin.</p>
+                <h1 class="an-h1">Duyurular</h1>
+                <p class="an-lead">Bölüm duyuruları, kariyer günleri, mezun buluşmaları ve akademik ilanlar.</p>
               </div>
-              <a href="/api/announcements" target="_blank" class="btn btn-secondary">JSON API ↗</a>
+              ${mayAnnounce ? `<div class="an-new-wrap">
+              <details class="ann-new">
+                <summary>Yeni duyuru</summary>
+                <form class="ann-form" action="/announcements" method="POST">
+                  <div class="ann-form-grid">
+                    <div class="form-group">
+                      <label for="title">Başlık</label>
+                      <input type="text" id="title" name="title" maxlength="255" placeholder="ör. 2026 Mezunlar Buluşması kayıtları başladı" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="category">Kategori</label>
+                      <select id="category" name="category">${categoryOptions()}</select>
+                    </div>
+                    <div class="form-group full-width">
+                      <label for="content">Metin</label>
+                      <textarea id="content" name="content" rows="6" placeholder="İlk paragraf listede özet olarak görünür." required></textarea>
+                    </div>
+                  </div>
+                  <div class="ann-form-end">
+                    <div class="checkbox-group">
+                      <input type="checkbox" id="isPinned" name="isPinned" value="true">
+                      <label for="isPinned">Sayfanın başına sabitle</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Yayınla</button>
+                  </div>
+                </form>
+              </details>
+              </div>` : ''}
+            </header>
+
+            <div class="an-bar">
+              <nav class="an-cats" aria-label="Kategoriler">${cats}</nav>
+              <div class="an-search"><input type="search" id="anSearch" placeholder="Duyurularda ara" aria-label="Duyurularda ara" autocomplete="off"></div>
             </div>
 
-            <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
-              <div class="stat-card">
-                <div class="stat-label">Toplam Duyuru</div>
-                <div class="stat-value"><span class="mint-dot"></span> ${announcements.length}</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-label">Sabitlenenler</div>
-                <div class="stat-value">${pinnedCount}</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-label">REST Endpoint</div>
-                <div class="stat-value" style="font-size: 14px; font-family: var(--font-mono); color: var(--brand-tag);">GET /api/announcements</div>
-              </div>
-            </div>
-
-            <!-- CREATE FORM (POST /announcements) -->
-            <section class="card-feature">
-              <div class="card-title-row">
-                <h2 class="card-heading">Yeni Duyuru Yayınla</h2>
-                <span class="code-inline">POST /announcements</span>
-              </div>
-              <form action="/announcements" method="POST">
-                <div class="ann-form-grid">
-                  <div class="form-group">
-                    <label for="title">Duyuru Başlığı</label>
-                    <input type="text" id="title" name="title" placeholder="ör. 2026 Mezunlar Buluşması Kayıtları Başladı" required>
-                  </div>
-                  <div class="form-group">
-                    <label for="category">Kategori</label>
-                    <select id="category" name="category">
-                      <option value="Genel">Genel</option>
-                      <option value="Etkinlik">Etkinlik</option>
-                      <option value="Kariyer & İş">Kariyer & İş</option>
-                      <option value="Akademik">Akademik</option>
-                      <option value="Burs & Destek">Burs & Destek</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="author">Yayınlayan</label>
-                    <input type="text" id="author" name="author" placeholder="ör. Mezunlar Derneği">
-                  </div>
-                  <div class="form-group full-width">
-                    <label for="content">Duyuru İçeriği</label>
-                    <textarea id="content" name="content" placeholder="Duyuru detaylarını buraya yazınız..." required></textarea>
-                  </div>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                  <div class="checkbox-group">
-                    <input type="checkbox" id="isPinned" name="isPinned" value="true">
-                    <label for="isPinned" style="cursor: pointer; font-size: 14px; color: var(--charcoal); font-weight: 500;">Bu duyuruyu başa sabitle</label>
-                  </div>
-                  <button type="submit" class="btn btn-accent-green">Duyuruyu Yayınla</button>
-                </div>
-              </form>
-            </section>
-
-            <!-- LISTING TABLE (GET /announcements) -->
-            <section class="card-base">
-              <div class="card-title-row">
-                <h2 class="card-heading">Yayındaki Duyurular</h2>
-                <span class="badge-green">${announcements.length} Duyuru</span>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Başlık</th>
-                      <th>Kategori</th>
-                      <th>Yayınlayan</th>
-                      <th>Tarih</th>
-                      <th>İşlemler</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${rows}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            ${featured}
+            ${list}
+            <p class="an-empty" id="anNone"${announcements.length ? ' hidden' : ''} role="status">${categoryFilter ? 'Bu kategoride duyuru yok.' : 'Aramanıza uyan duyuru yok.'}</p>
           </div>
         </main>
 
         ${MintlifyTheme.renderFooter()}
+
+        <script>
+          (function () {
+            var input = document.getElementById('anSearch');
+            if (!input) return;
+            input.addEventListener('input', function () {
+              var q = input.value.trim().toLocaleLowerCase('tr');
+              var shown = 0;
+              document.querySelectorAll('.an-row, .an-card').forEach(function (el) {
+                var ok = !q || el.dataset.search.indexOf(q) !== -1;
+                el.hidden = !ok;
+                if (ok) shown++;
+              });
+              document.querySelectorAll('.an-month').forEach(function (m) { m.hidden = !m.querySelector('.an-row:not([hidden])'); });
+              var f = document.querySelector('.an-featured');
+              if (f) f.hidden = !f.querySelector('.an-card:not([hidden])');
+              document.getElementById('anNone').hidden = shown > 0;
+            });
+          })();
+        </script>
       </body>
       </html>
     `;
@@ -210,63 +259,62 @@ const AnnouncementViews = {
   /**
    * 2. READ ONE - Render Announcement Detail HTML View (GET /announcements/:id)
    */
-  renderAnnouncementDetailPage(announcement) {
+  renderAnnouncementDetailPage(announcement, { others = [] } = {}) {
+    const title = displayTitle(announcement.title);
+    const paragraphs = String(announcement.content || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
     return `
       <!DOCTYPE html>
       <html lang="tr">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${escapeHtml(announcement.title)} — İÜ YBS</title>
+        <title>${escapeHtml(title)} — İÜ YBS</title>
+        <link rel="icon" href="/favicon.png?v=2" type="image/png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
-          .content-box {
-            background: var(--surface-soft);
-            border: 1px solid var(--hairline);
-            border-radius: var(--rounded-md);
-            padding: 20px;
-            font-size: 15px;
-            line-height: 1.65;
-            color: var(--charcoal);
-            white-space: pre-wrap;
-            margin: 20px 0 24px;
-          }
+          ${getAnnouncementRowStyles()}
+          .ad-page { padding-top: clamp(24px, 3vw, 44px); padding-bottom: clamp(72px, 8vw, 128px); }
+          .ad-col { max-width: 760px; }
+          .ad-back { display: inline-block; padding: 10px 0; font-size: 15px; color: var(--steel); text-underline-offset: 4px; }
+          .ad-back:hover { color: var(--ink); }
+          .ad-head { margin-top: clamp(16px, 2vw, 28px); padding-bottom: 28px; border-bottom: 1px solid var(--ink); }
+          .ad-title { margin-top: 12px; font-family: var(--font-display); font-weight: 400; font-size: clamp(36px, 4.4vw, 60px); line-height: 1.06; letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; overflow-wrap: break-word; }
+          .ad-meta { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 18px; font-size: 15px; color: var(--steel); }
+          .ad-meta strong { font-weight: 600; color: var(--ink); }
+          .ad-text { margin-top: 32px; }
+          .ad-text p { font-size: clamp(17px, 1.3vw, 19px); line-height: 1.75; color: var(--ink); overflow-wrap: break-word; }
+          .ad-text p + p { margin-top: 1.1em; }
+          .ad-text p:first-child { font-size: clamp(19px, 1.5vw, 22px); line-height: 1.6; }
+          .ad-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 40px; }
+          .ad-more { margin-top: clamp(56px, 6vw, 96px); }
+          .ad-more-h { padding-bottom: 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--steel); }
         </style>
       </head>
       <body>
         ${MintlifyTheme.renderHeader('announcements')}
         <main class="page-main">
-          <div class="page-container" style="max-width: 740px;">
-            <div style="margin-bottom: 18px;">
-              <a href="/announcements" class="btn btn-secondary btn-sm">← Duyurulara Dön</a>
-            </div>
-
-            <div class="card-base">
-              <div class="card-title-row">
-                <div>
-                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                    <span class="code-inline">#${announcement.id}</span>
-                    <span class="badge-tag">${escapeHtml(announcement.category || 'Genel')}</span>
-                    ${announcement.isPinned ? '<span class="badge-warn">📌 Sabitlendi</span>' : ''}
-                  </div>
-                  <h1 style="font-size: 24px; font-weight: 600; color: var(--ink);">${escapeHtml(announcement.title)}</h1>
-                </div>
-              </div>
-
-              <div style="display: flex; gap: 18px; font-size: 13px; color: var(--steel); flex-wrap: wrap;">
-                <span>Yayınlayan: <strong style="color: var(--ink);">${escapeHtml(announcement.author || 'Sistem Yöneticisi')}</strong></span>
-                <span>Tarih: ${announcement.createdAt ? new Date(announcement.createdAt).toLocaleString('tr-TR') : '-'}</span>
-              </div>
-
-              <div class="content-box">${escapeHtml(announcement.content)}</div>
-
-              <div class="action-cells">
-                <a href="/announcements/${announcement.id}/edit" class="btn btn-primary">Düzenle</a>
-                <form action="/announcements/${announcement.id}/delete" method="POST" style="margin:0;" onsubmit="return confirm('Bu duyuruyu silmek istediğinizden emin misiniz?');">
-                  <button type="submit" class="btn btn-danger">Duyuruyu Sil</button>
+          <div class="container ad-page">
+            <article class="ad-col">
+              <a class="ad-back" href="/announcements">Tüm duyurular</a>
+              <header class="ad-head">
+                <p class="an-kicker"><a href="/announcements?category=${encodeURIComponent(announcement.category || 'Genel')}" style="color: inherit; text-decoration: none;">${escapeHtml(announcement.category || 'Genel')}</a>${announcement.isPinned ? '<span class="an-pin">Sabitlendi</span>' : ''}</p>
+                <h1 class="ad-title">${escapeHtml(title)}</h1>
+                <p class="ad-meta"><strong>${escapeHtml(announcement.author || 'Bölüm Başkanlığı')}</strong><span aria-hidden="true">·</span><time datetime="${announcement.createdAt ? new Date(announcement.createdAt).toISOString() : ''}">${formatDate(announcement.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
+              </header>
+              <div class="ad-text">${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('')}</div>
+              ${canManageAnnouncement(getCurrentUser(), announcement) ? `<div class="ad-tools">
+                <a href="/announcements/${announcement.id}/edit" class="btn btn-secondary">Düzenle</a>
+                <form action="/announcements/${announcement.id}/delete" method="POST" class="u-m-0" onsubmit="return confirm('Bu duyuruyu silmek istediğinizden emin misiniz?');">
+                  <button type="submit" class="btn btn-danger">Sil</button>
                 </form>
-              </div>
-            </div>
+              </div>` : ''}
+            </article>
+
+            ${others.length ? `<section class="ad-more ad-col" aria-labelledby="adMore">
+              <h2 class="ad-more-h" id="adMore">Diğer duyurular</h2>
+              <ul class="an-list">${others.map(a => announcementRow(a)).join('')}
+              </ul>
+            </section>` : ''}
           </div>
         </main>
         ${MintlifyTheme.renderFooter()}
@@ -286,6 +334,7 @@ const AnnouncementViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Duyuru Düzenle — ${escapeHtml(announcement.title)}</title>
+        <link rel="icon" href="/favicon.png?v=2" type="image/png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
@@ -295,43 +344,32 @@ const AnnouncementViews = {
       <body>
         ${MintlifyTheme.renderHeader('announcements')}
         <main class="page-main">
-          <div class="page-container" style="max-width: 680px;">
-            <div style="margin-bottom: 18px;">
-              <a href="/announcements" class="btn btn-secondary btn-sm">← İptal / Duyurulara Dön</a>
+          <div class="page-container u-maxw-680px">
+            <div class="u-mb-18px">
+              <a href="/announcements" class="btn btn-secondary btn-sm">İptal / Duyurulara Dön</a>
             </div>
 
             <div class="card-base">
               <div class="card-title-row">
-                <h1 class="card-heading">Duyuruyu Düzenle</h1>
-                <span class="code-inline">#${announcement.id}</span>
+                <h1 class="page-title">Duyuruyu Düzenle</h1>
               </div>
 
               <form action="/announcements/${announcement.id}/update" method="POST">
-                <div class="form-group" style="margin-bottom: 16px;">
+                <div class="form-group u-mb-16px">
                   <label for="title">Duyuru Başlığı</label>
                   <input type="text" id="title" name="title" value="${escapeHtml(announcement.title || '')}" required>
                 </div>
-                <div class="form-group" style="margin-bottom: 16px;">
+                <div class="form-group u-mb-16px">
                   <label for="category">Kategori</label>
-                  <select id="category" name="category">
-                    <option value="Genel" ${announcement.category === 'Genel' ? 'selected' : ''}>Genel</option>
-                    <option value="Etkinlik" ${announcement.category === 'Etkinlik' ? 'selected' : ''}>Etkinlik</option>
-                    <option value="Kariyer & İş" ${announcement.category === 'Kariyer & İş' ? 'selected' : ''}>Kariyer & İş</option>
-                    <option value="Akademik" ${announcement.category === 'Akademik' ? 'selected' : ''}>Akademik</option>
-                    <option value="Burs & Destek" ${announcement.category === 'Burs & Destek' ? 'selected' : ''}>Burs & Destek</option>
-                  </select>
+                  <select id="category" name="category">${categoryOptions(announcement.category)}</select>
                 </div>
-                <div class="form-group" style="margin-bottom: 16px;">
-                  <label for="author">Yayınlayan</label>
-                  <input type="text" id="author" name="author" value="${escapeHtml(announcement.author || '')}">
-                </div>
-                <div class="form-group" style="margin-bottom: 16px;">
+                <div class="form-group u-mb-16px">
                   <label for="content">Duyuru İçeriği</label>
                   <textarea id="content" name="content" required>${escapeHtml(announcement.content || '')}</textarea>
                 </div>
                 <div class="checkbox-group">
                   <input type="checkbox" id="isPinned" name="isPinned" value="true" ${announcement.isPinned ? 'checked' : ''}>
-                  <label for="isPinned" style="cursor: pointer; font-size: 14px; font-weight: 500;">Bu duyuruyu başa sabitle</label>
+                  <label for="isPinned" class="u-cursor-pointer u-fs-14px u-fw-500">Bu duyuruyu başa sabitle</label>
                 </div>
                 <div class="action-cells">
                   <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
@@ -377,7 +415,7 @@ const AnnouncementViews = {
   renderAnnouncementDeletedPage(deletedAnnouncement) {
     return renderStatusCard({
       title: 'Duyuru Silindi',
-      message: `ID'si <span class="code-inline">#${deletedAnnouncement.id}</span> olan <strong>"${escapeHtml(deletedAnnouncement.title)}"</strong> duyurusu sistemden kaldırıldı.`,
+      message: `<strong>"${escapeHtml(deletedAnnouncement.title)}"</strong> duyurusu sistemden kaldırıldı.`,
       badgeText: 'Silindi',
       badgeClass: 'badge-error'
     });

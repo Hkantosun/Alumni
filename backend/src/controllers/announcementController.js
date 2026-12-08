@@ -20,9 +20,10 @@ const AnnouncementController = {
    */
   async renderAnnouncementList(req, res) {
     try {
-      const { sortBy = 'id', order = 'asc', category } = req.query;
+      const { sortBy = 'created_at', order = 'desc', category } = req.query;
       const announcements = await AnnouncementModel.getAll({ sortBy, order, category });
-      const htmlView = AnnouncementViews.renderAnnouncementListPage(announcements, { categoryFilter: category });
+      const all = category ? await AnnouncementModel.getAll({ sortBy, order }) : announcements;
+      const htmlView = AnnouncementViews.renderAnnouncementListPage(announcements, { categoryFilter: category, all });
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderAnnouncementList:', err);
@@ -52,7 +53,10 @@ const AnnouncementController = {
         `);
       }
 
-      const htmlView = AnnouncementViews.renderAnnouncementDetailPage(announcement);
+      const others = (await AnnouncementModel.getAll({ sortBy: 'created_at', order: 'desc' }))
+        .filter(a => a.id !== announcement.id)
+        .slice(0, 3);
+      const htmlView = AnnouncementViews.renderAnnouncementDetailPage(announcement, { others });
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderAnnouncementDetail:', err);
@@ -108,7 +112,7 @@ const AnnouncementController = {
         `);
       }
 
-      const newAnnouncement = await AnnouncementModel.create(payload);
+      const newAnnouncement = await AnnouncementModel.create({ ...payload, author_id: req.user.id });
       const htmlView = AnnouncementViews.renderAnnouncementCreatedPage(newAnnouncement);
       res.send(htmlView);
     } catch (err) {
