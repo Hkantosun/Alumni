@@ -10,6 +10,7 @@ Internet ──▶ Caddy :80/:443 (automatic HTTPS) ──▶ backend :3000 ─�
 | File | Purpose |
 |---|---|
 | `docker-compose.prod.yml` | Caddy, backend, PostgreSQL and Redis. Only Caddy publishes ports; data lives in named volumes. |
+| `docker-compose.coolify.yml` | The same stack without Caddy, for Coolify (its proxy serves HTTPS). The live site, https://ybsalumni.com.tr, runs from this file. |
 | `deploy/Caddyfile` | HTTPS with Let's Encrypt, gzip/zstd, streaming for live messages (SSE). |
 | `.env.production.example` | Every setting the server needs. Copy it to `.env.production` (git-ignored). |
 | `backend/Dockerfile` | Builds the React panel, installs production dependencies only, runs as the non-root `node` user. |
