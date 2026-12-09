@@ -51,43 +51,6 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 }
 
-/**
- * Application form, sent in the name of the signed-in user. With `job` the posting is fixed;
- * otherwise it is picked from `jobPostings`.
- */
-function renderLetterForm({ job = null, jobPostings = [], currentUser }) {
-  const jobOptions = jobPostings.map(j => `<option value="${j.id}">${escapeHtml(j.title)} (${escapeHtml(j.company)})</option>`).join('');
-  const name = escapeHtml(personName(currentUser));
-
-  const target = job
-    ? `<div class="letter-to">
-                  ${companyMark(job.company)}
-                  <p><span>${escapeHtml(job.company)}</span>${escapeHtml(job.title)}</p>
-                  <input type="hidden" name="job_posting_id" value="${job.id}">
-                </div>`
-    : `<div class="letter-field">
-                  <label for="job_posting_id">Başvurulacak ilan</label>
-                  <select id="job_posting_id" name="job_posting_id" required>${jobOptions}</select>
-                </div>`;
-
-  return `
-              <form action="/applications" method="POST" class="letter">
-                ${target}
-                <div class="letter-field">
-                  <span>Başvuran</span>
-                  <p class="letter-who">${name}</p>
-                </div>
-                <div class="letter-field letter-text">
-                  <label for="cover_letter">Ön yazı</label>
-                  <textarea id="cover_letter" name="cover_letter" rows="7" required placeholder="Bu pozisyon için neden uygun olduğunuzu kısaca anlatın."></textarea>
-                </div>
-                <div class="letter-end">
-                  <p class="letter-sign">${name}</p>
-                  <button type="submit" class="btn btn-primary">Başvuruyu gönder</button>
-                </div>
-              </form>`;
-}
-
 function getSharedStyles() {
   return `
     .job-mono { display: grid; flex: none; place-items: center; width: 60px; height: 60px; border: 1px solid var(--hairline); border-radius: var(--rounded-sm); background-color: #ffffff; font-family: var(--font-display); font-size: 24px; color: #ffffff; }
@@ -126,4 +89,4 @@ function getSharedStyles() {
   `;
 }
 
-module.exports = { companyMark, statusTag, STATUS_LABELS, formatDate, renderLetterForm, getSharedStyles };
+module.exports = { companyMark, statusTag, STATUS_LABELS, formatDate, getSharedStyles };

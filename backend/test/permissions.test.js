@@ -3,12 +3,9 @@ const assert = require('node:assert/strict');
 
 const db = require('../src/db/db');
 const JobPostingModel = require('../src/models/jobPostingModel');
-const ApplicationModel = require('../src/models/applicationModel');
-const ApplicationController = require('../src/controllers/applicationController');
 const JobPostingController = require('../src/controllers/jobPostingController');
 const p = require('../src/utils/permissions');
 const { safePath } = require('../src/utils/returnTo');
-const { renderLetterForm } = require('../src/views/jobShared');
 
 after(() => db.pool.end());
 afterEach(() => mock.restoreAll());
@@ -67,22 +64,9 @@ function makeRes() {
   };
 }
 
-test('applicant and poster come from the session, not from the form', async () => {
-  mock.method(JobPostingModel, 'getById', async () => job);
-  const createApp = mock.method(ApplicationModel, 'create', async () => ({ id: 70 }));
-  const res = makeRes();
-  await ApplicationController.createApplication({ user: student, body: { job_posting_id: '9', applicant_user_id: '99', status: 'accepted' } }, res);
-  assert.equal(res.redirectedTo, '/applications/70');
-  assert.equal(createApp.mock.calls[0].arguments[0].applicant_user_id, 4);
-  assert.equal(createApp.mock.calls[0].arguments[0].status, undefined);
-
+test('poster comes from the session, not from the form', async () => {
   const createJob = mock.method(JobPostingModel, 'create', async () => ({ id: 90 }));
   await JobPostingController.createJobPosting({ user: alumni, body: { title: 't', company: 'c', description: 'd', posted_by_user_id: '99' } }, makeRes());
   assert.equal(createJob.mock.calls[0].arguments[0].posted_by_user_id, 3);
 });
 
-test('application form has no person picker', () => {
-  const html = renderLetterForm({ job: { id: 9, company: 'A', title: 'B' }, currentUser: { id: 4, name: 'Ada Kaya', role: 'student' } });
-  assert.ok(!html.includes('applicant_user_id'));
-  assert.ok(html.includes('Ada Kaya'));
-});

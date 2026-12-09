@@ -2,7 +2,7 @@ const express = require('express');
 // mergeParams: true allows inheriting :jobPostingId and :userId from parent routers
 const router = express.Router({ mergeParams: true });
 const ApplicationController = require('../controllers/applicationController');
-const { signedIn, adminOnly, canApply, viewApplication, updateApplication } = require('../middlewares/accessMiddleware');
+const { signedIn, adminOnly, viewApplication, updateApplication } = require('../middlewares/accessMiddleware');
 
 /**
  * Web Page Routes for Application resources & HTML Views
@@ -15,8 +15,7 @@ const { signedIn, adminOnly, canApply, viewApplication, updateApplication } = re
 // 1. READ ALL - Render Application List (Direct or Nested)
 router.get('/', signedIn, ApplicationController.renderApplicationList);
 
-// 2. CREATE - Submit application via Web Form
-router.post('/', canApply, ApplicationController.createApplication);
+// 2. CREATE - Applications are made only from a posting: POST /job-postings/:id/apply (applyController)
 
 // 3. EDIT FORM - Render Edit Application Form
 router.get('/:id/edit', adminOnly, ApplicationController.renderEditForm);

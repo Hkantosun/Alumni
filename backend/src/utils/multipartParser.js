@@ -1,5 +1,5 @@
 /**
- * Zero-dependency multipart/form-data parser for single file uploads + text fields.
+ * Zero-dependency multipart/form-data parser for file uploads + text fields.
  */
 
 function parseMultipart(req, { maxBytes = 10 * 1024 * 1024 } = {}) {
@@ -30,6 +30,7 @@ function parseMultipart(req, { maxBytes = 10 * 1024 * 1024 } = {}) {
       const boundaryBuf = Buffer.from(`--${boundary}`);
       const fields = {};
       const files = {};
+      const fileList = [];
 
       let pos = bodyBuffer.indexOf(boundaryBuf);
       while (pos !== -1) {
@@ -65,16 +66,22 @@ function parseMultipart(req, { maxBytes = 10 * 1024 * 1024 } = {}) {
             if (filenameMatch) {
               const originalName = filenameMatch[1];
               if (originalName && contentBuf.length > 0) {
-                files[fieldName] = {
+                const file = {
                   fieldName,
                   originalName,
                   mimeType: typeMatch ? typeMatch[1].trim().toLowerCase() : 'application/octet-stream',
                   size: contentBuf.length,
                   buffer: contentBuf
                 };
+                // files[name] is the first file of a field; fileList has every file, in order
+                if (!files[fieldName]) files[fieldName] = file;
+                fileList.push(file);
               }
-            } else {
+            } else if (fields[fieldName] === undefined) {
               fields[fieldName] = contentBuf.toString('utf8');
+            } else {
+              // A repeated field (several checkboxes of one name) becomes an array
+              fields[fieldName] = [].concat(fields[fieldName], contentBuf.toString('utf8'));
             }
           }
         }
@@ -82,7 +89,7 @@ function parseMultipart(req, { maxBytes = 10 * 1024 * 1024 } = {}) {
         pos = nextBoundary;
       }
 
-      resolve({ fields, files });
+      resolve({ fields, files, fileList });
     });
   });
 }

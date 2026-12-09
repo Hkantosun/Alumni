@@ -12,8 +12,7 @@ const ApplicationModel = require('../models/applicationModel');
 const JobPostingModel = require('../models/jobPostingModel');
 const UserModel = require('../models/userModel');
 const ApplicationViews = require('../views/applicationViews');
-const { canViewApplication, canApplyTo, isApplicant } = require('../utils/permissions');
-const { forbidden } = require('../middlewares/accessMiddleware');
+const { canViewApplication } = require('../utils/permissions');
 
 const ApplicationController = {
   /**
@@ -35,20 +34,14 @@ const ApplicationController = {
         currentUser = await UserModel.getById(userId);
       }
 
-      const [all, jobPostings] = await Promise.all([
-        ApplicationModel.getAll(),
-        JobPostingModel.getAll()
-      ]);
+      const all = await ApplicationModel.getAll();
       const applications = all.filter(a => canViewApplication(req.user, a)
         && (!jobPostingId || a.job_posting_id === Number(jobPostingId))
         && (!userId || a.applicant_user_id === Number(userId)));
-      const appliedTo = all.filter(a => isApplicant(req.user, a)).map(a => a.job_posting_id);
-      const openJobs = jobPostings.filter(j => canApplyTo(req.user, j) && !appliedTo.includes(j.id));
 
       const html = ApplicationViews.renderApplicationListPage(applications, {
         currentJob,
         currentUser,
-        jobPostings: openJobs,
         user: req.user,
         isNested: Boolean(jobPostingId || userId)
       });
@@ -97,37 +90,6 @@ const ApplicationController = {
     } catch (err) {
       console.error('Error in renderEditForm:', err);
       res.status(500).send('Form yüklenirken hata oluştu: ' + err.message);
-    }
-  },
-
-  /**
-   * POST /applications (Create Web Action)
-   */
-  async createApplication(req, res) {
-    try {
-      const { job_posting_id, cover_letter } = req.body;
-      const job = await JobPostingModel.getById(job_posting_id);
-
-      if (!job) {
-        return res.status(404).send('Başvurulacak ilan bulunamadı.');
-      }
-      if (!canApplyTo(req.user, job)) {
-        return forbidden(req, res, 'Kendi yayınladığınız ilana başvuramazsınız.');
-      }
-
-      const newApp = await ApplicationModel.create({
-        job_posting_id,
-        applicant_user_id: req.user.id,
-        cover_letter
-      });
-
-      res.redirect(`/applications/${newApp.id}`);
-    } catch (err) {
-      console.error('Error in createApplication action:', err);
-      if (err.code === '23505') {
-        return res.status(409).send(ApplicationViews.renderDuplicatePage(Number(req.body.job_posting_id) || null));
-      }
-      res.status(500).send('Başvuru oluşturulurken hata oluştu: ' + err.message);
     }
   },
 

@@ -14,6 +14,7 @@ const MintlifyTheme = require('./mintlifyTheme');
 const { escapeHtml } = MintlifyTheme;
 
 const { displayTitle, formatDate, excerpt, announcementRow, getAnnouncementRowStyles } = require('./announcementShared');
+const { renderAttachmentField, renderAttachmentScript, renderAttachments, attachmentNote, getAttachmentStyles } = require('./announcementAttachmentViews');
 
 const CATEGORIES = ['Genel', 'Etkinlik', 'Kariyer & İş', 'Akademik', 'Burs & Destek'];
 
@@ -119,7 +120,7 @@ const AnnouncementViews = {
   /**
    * 1. READ ALL - Render Announcement Listing HTML View (GET /announcements)
    */
-  renderAnnouncementListPage(announcements, { categoryFilter, all = announcements } = {}) {
+  renderAnnouncementListPage(announcements, { categoryFilter, all = announcements, attachmentsById = {} } = {}) {
     const viewer = getCurrentUser();
     const mayAnnounce = canAnnounce(viewer);
     const isCurrent = c => String(categoryFilter || '').toLocaleLowerCase('tr') === c.toLocaleLowerCase('tr');
@@ -149,6 +150,7 @@ const AnnouncementViews = {
                 <h2 class="an-title"><a href="/announcements/${a.id}">${escapeHtml(displayTitle(a.title))}</a></h2>
                 <p class="an-excerpt">${escapeHtml(excerpt(a.content, 220))}</p>
                 <p class="an-card-date">${formatDate(a.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                ${attachmentNote(attachmentsById[a.id])}
                 ${tools(a)}
               </article>`).join('')}
             </section>` : '';
@@ -162,7 +164,7 @@ const AnnouncementViews = {
     const list = months.map(m => `
             <section class="an-month">
               <h2 class="an-month-h">${escapeHtml(m.key)}</h2>
-              <ul class="an-list">${m.items.map(a => announcementRow(a, { extra: tools(a) })).join('')}
+              <ul class="an-list">${m.items.map(a => announcementRow(a, { extra: attachmentNote(attachmentsById[a.id]) + tools(a) })).join('')}
               </ul>
             </section>`).join('');
 
@@ -177,6 +179,7 @@ const AnnouncementViews = {
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getListStyles()}
+          ${getAttachmentStyles()}
         </style>
       </head>
       <body>
@@ -192,7 +195,7 @@ const AnnouncementViews = {
               ${mayAnnounce ? `<div class="an-new-wrap">
               <details class="ann-new">
                 <summary>Yeni duyuru</summary>
-                <form class="ann-form" action="/announcements" method="POST">
+                <form class="ann-form" action="/announcements" method="POST" enctype="multipart/form-data">
                   <div class="ann-form-grid">
                     <div class="form-group">
                       <label for="title">Başlık</label>
@@ -206,6 +209,7 @@ const AnnouncementViews = {
                       <label for="content">Metin</label>
                       <textarea id="content" name="content" rows="6" placeholder="İlk paragraf listede özet olarak görünür." required></textarea>
                     </div>
+                    ${renderAttachmentField()}
                   </div>
                   <div class="ann-form-end">
                     <div class="checkbox-group">
@@ -251,6 +255,7 @@ const AnnouncementViews = {
             });
           })();
         </script>
+        ${mayAnnounce ? renderAttachmentScript() : ''}
       </body>
       </html>
     `;
@@ -259,7 +264,7 @@ const AnnouncementViews = {
   /**
    * 2. READ ONE - Render Announcement Detail HTML View (GET /announcements/:id)
    */
-  renderAnnouncementDetailPage(announcement, { others = [] } = {}) {
+  renderAnnouncementDetailPage(announcement, { others = [], attachments = [] } = {}) {
     const title = displayTitle(announcement.title);
     const paragraphs = String(announcement.content || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
     return `
@@ -287,6 +292,7 @@ const AnnouncementViews = {
           .ad-text p:first-child { font-size: clamp(19px, 1.5vw, 22px); line-height: 1.6; }
           .ad-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 40px; }
           .ad-more { margin-top: clamp(56px, 6vw, 96px); }
+          ${getAttachmentStyles()}
           .ad-more-h { padding-bottom: 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--steel); }
         </style>
       </head>
@@ -302,6 +308,7 @@ const AnnouncementViews = {
                 <p class="ad-meta"><strong>${escapeHtml(announcement.author || 'Bölüm Başkanlığı')}</strong><span aria-hidden="true">·</span><time datetime="${announcement.createdAt ? new Date(announcement.createdAt).toISOString() : ''}">${formatDate(announcement.createdAt, { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
               </header>
               <div class="ad-text">${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('')}</div>
+              ${renderAttachments(attachments)}
               ${canManageAnnouncement(getCurrentUser(), announcement) ? `<div class="ad-tools">
                 <a href="/announcements/${announcement.id}/edit" class="btn btn-secondary">Düzenle</a>
                 <form action="/announcements/${announcement.id}/delete" method="POST" class="u-m-0" onsubmit="return confirm('Bu duyuruyu silmek istediğinizden emin misiniz?');">
@@ -326,7 +333,7 @@ const AnnouncementViews = {
   /**
    * 3. UPDATE FORM - Render Edit Announcement HTML Form View (GET /announcements/:id/edit)
    */
-  renderAnnouncementEditPage(announcement) {
+  renderAnnouncementEditPage(announcement, { attachments = [] } = {}) {
     return `
       <!DOCTYPE html>
       <html lang="tr">
@@ -339,6 +346,7 @@ const AnnouncementViews = {
           ${MintlifyTheme.getBaseStyles()}
           .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
           .checkbox-group input { width: 16px; height: 16px; accent-color: var(--brand-green-deep); cursor: pointer; }
+          ${getAttachmentStyles()}
         </style>
       </head>
       <body>
@@ -354,7 +362,7 @@ const AnnouncementViews = {
                 <h1 class="page-title">Duyuruyu Düzenle</h1>
               </div>
 
-              <form action="/announcements/${announcement.id}/update" method="POST">
+              <form action="/announcements/${announcement.id}/update" method="POST" enctype="multipart/form-data">
                 <div class="form-group u-mb-16px">
                   <label for="title">Duyuru Başlığı</label>
                   <input type="text" id="title" name="title" value="${escapeHtml(announcement.title || '')}" required>
@@ -367,6 +375,7 @@ const AnnouncementViews = {
                   <label for="content">Duyuru İçeriği</label>
                   <textarea id="content" name="content" required>${escapeHtml(announcement.content || '')}</textarea>
                 </div>
+                <div class="u-mb-16px">${renderAttachmentField({ existing: attachments })}</div>
                 <div class="checkbox-group">
                   <input type="checkbox" id="isPinned" name="isPinned" value="true" ${announcement.isPinned ? 'checked' : ''}>
                   <label for="isPinned" class="u-cursor-pointer u-fs-14px u-fw-500">Bu duyuruyu başa sabitle</label>
@@ -380,6 +389,7 @@ const AnnouncementViews = {
           </div>
         </main>
         ${MintlifyTheme.renderFooter()}
+        ${renderAttachmentScript()}
       </body>
       </html>
     `;

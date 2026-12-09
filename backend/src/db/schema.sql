@@ -285,3 +285,16 @@ INSERT INTO announcements (author_id, title, content, category, is_pinned)
 SELECT u.id, '🎓 2026 Geleneksel Mezunlar Günü ve Pilav Günü', 'Tüm mezunlarımızı ve akademik personelimizi kampüsümüzde düzenlenecek 2026 Mezunlar Günü etkinliğimize davet ediyoruz.', 'Etkinlik', TRUE
 FROM users u WHERE u.email = 'admin@alumni.edu'
 ON CONFLICT DO NOTHING;
+
+-- Pictures and files attached to announcements (migration 012)
+CREATE TABLE IF NOT EXISTS announcement_attachments (
+    id SERIAL PRIMARY KEY,
+    announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+    url VARCHAR(500) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    kind VARCHAR(10) NOT NULL CHECK (kind IN ('image', 'file')),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_announcement_attachments_announcement ON announcement_attachments (announcement_id);

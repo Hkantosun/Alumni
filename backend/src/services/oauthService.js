@@ -4,6 +4,7 @@
  */
 
 const crypto = require('crypto');
+const { normalizeName } = require('../utils/nameCase');
 
 const STATE_COOKIE_NAME = 'alumni_oauth_state';
 
@@ -137,8 +138,8 @@ const OAuthService = {
 
       const fullName = (ghUser.name || ghUser.login || email.split('@')[0]).trim();
       const parts = fullName.split(/\s+/);
-      const firstName = parts[0] || 'GitHub';
-      const lastName = parts.length > 1 ? parts.slice(1).join(' ') : 'User';
+      const firstName = normalizeName(parts[0] || 'GitHub');
+      const lastName = normalizeName(parts.length > 1 ? parts.slice(1).join(' ') : 'User');
 
       return {
         provider: 'github',
@@ -183,8 +184,8 @@ const OAuthService = {
         provider: 'google',
         providerUserId: String(gUser.sub),
         email: gUser.email.toLowerCase(),
-        firstName: gUser.given_name || gUser.name || 'Google',
-        lastName: gUser.family_name || 'User',
+        firstName: normalizeName(gUser.given_name || gUser.name || 'Google'),
+        lastName: normalizeName(gUser.family_name || 'User'),
         avatarUrl: gUser.picture || null
       };
     }

@@ -4,6 +4,7 @@
  */
 
 const crypto = require('crypto');
+const { normalizeName } = require('../utils/nameCase');
 const db = require('../db/db');
 
 function hashPassword(password) {
@@ -272,8 +273,8 @@ const UserModel = {
     try {
       await client.query('BEGIN');
 
-      const firstName = payload.first_name.trim();
-      const lastName = payload.last_name.trim();
+      const firstName = normalizeName(payload.first_name);
+      const lastName = normalizeName(payload.last_name);
       const email = payload.email.trim().toLowerCase();
       const passwordHash = hashPassword(payload.password);
       const role = normalizeRole(payload.role);

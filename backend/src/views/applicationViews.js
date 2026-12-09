@@ -11,7 +11,7 @@
 
 const MintlifyTheme = require('./mintlifyTheme');
 const { escapeHtml } = MintlifyTheme;
-const { companyMark, STATUS_LABELS, formatDate, renderLetterForm, getSharedStyles } = require('./jobShared');
+const { companyMark, STATUS_LABELS, formatDate, getSharedStyles } = require('./jobShared');
 const { isAdmin, isApplicant, canReviewApplication, canWithdraw } = require('../utils/permissions');
 
 // Where the application stands: the first two steps are always shown, the third is the outcome
@@ -133,10 +133,8 @@ function getListStyles() {
     .aps-empty { margin-top: clamp(36px, 4vw, 64px); padding: clamp(40px, 5vw, 80px) 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hairline); }
     .aps-empty p { margin-bottom: 24px; font-family: var(--font-display); font-size: clamp(24px, 2.2vw, 34px); line-height: 1.25; color: var(--ink); }
 
-    .new-app { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 28px clamp(28px, 4vw, 72px); align-items: start; margin-top: clamp(56px, 6vw, 96px); padding: clamp(28px, 5vw, 80px); background-color: var(--canvas-dark); border-radius: var(--rounded-md); scroll-margin-top: 84px; }
-    .new-app h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3.4vw, 50px); line-height: 1.08; letter-spacing: -0.025em; color: #ffffff; }
     @media (max-width: 900px) {
-      .new-app, .aps-group { grid-template-columns: minmax(0, 1fr); }
+      .aps-group { grid-template-columns: minmax(0, 1fr); }
       .aps-job { position: static; padding-bottom: 6px; }
       .aps-search { width: 100%; }
     }
@@ -144,7 +142,6 @@ function getListStyles() {
       .aps-link, .is-person .aps-link { grid-template-columns: minmax(0, 1fr); }
       .aps-link .job-mono { width: 48px; height: 48px; }
       .aps-state { margin-top: 6px; }
-      .new-app { padding: 28px 18px; }
     }
   `;
 }
@@ -154,10 +151,8 @@ const ApplicationViews = {
    * 1. READ ALL - Render Application List Page (Direct & Nested)
    * Sent applications answer "where do I stand", received ones "who applied to this posting".
    */
-  renderApplicationListPage(applications, { currentJob = null, currentUser = null, jobPostings = [], user = null } = {}) {
-    // The form is offered for the postings this user can still apply to
-    const formJob = currentJob ? jobPostings.find(j => j.id === currentJob.id) : null;
-    const showForm = currentJob ? Boolean(formJob) : jobPostings.length > 0;
+  renderApplicationListPage(applications, { currentJob = null, currentUser = null, user = null } = {}) {
+    // Applications are made only from a posting (/job-postings/:id/apply); this page just tracks them
     const personOf = u => `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
     const ownList = currentUser && user && Number(currentUser.id) === Number(user.id);
 
@@ -262,7 +257,7 @@ const ApplicationViews = {
                 <h1 class="aps-title">${escapeHtml(title)}</h1>
                 <p class="aps-lead">${escapeHtml(lead)}</p>
               </div>
-              ${showForm ? '<a href="#new-app-form" class="btn btn-primary">Yeni başvuru</a>' : ''}
+              ${currentJob || !applications.length ? '' : '<a href="/job-postings" class="btn btn-primary">İlanlara göz at</a>'}
             </div>
 
             ${applications.length ? `<div class="aps-tools"${applications.length === 1 ? ' hidden' : ''}>
@@ -278,10 +273,6 @@ const ApplicationViews = {
               ${currentJob ? '' : '<a href="/job-postings" class="btn btn-secondary">İlanlara göz at</a>'}
             </div>`}
 
-            ${showForm ? `<section class="new-app" id="new-app-form">
-              <h2>Yeni başvuru</h2>
-              ${renderLetterForm({ job: formJob, jobPostings, currentUser: user })}
-            </section>` : ''}
           </div>
         </main>
 
