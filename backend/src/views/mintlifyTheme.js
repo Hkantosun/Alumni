@@ -987,6 +987,7 @@ ${UTILITY_STYLES}
                 ${getCurrentUser() ? '<a href="/users" class="footer-link">Mezun, öğrenci ve akademisyenler</a>' : ''}
                 <a href="/departments" class="footer-link">Bölümler</a>
                 <a href="/about" class="footer-link">Hakkında</a>
+                <a href="/gizlilik" class="footer-link">Gizlilik Politikası</a>
               </div>
             </div>
           </div>

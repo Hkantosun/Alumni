@@ -28,6 +28,7 @@ const loggerMiddleware = require('./middlewares/loggerMiddleware');
 const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const serverErrorGuardian = require('./middlewares/serverErrorGuardian');
 const NotFoundView = require('./views/notFoundView');
+const LegalViews = require('./views/legalViews');
 const { attachCurrentUser } = require('./utils/sessionAuth');
 const RedisService = require('./services/redisService');
 const db = require('./db/db');
@@ -652,6 +653,12 @@ app.get('/api/health', async (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+// GET /gizlilik - Privacy notice (KVKK); also the privacy policy URL given to Google and GitHub
+app.get('/gizlilik', (req, res) => {
+  res.send(LegalViews.renderPrivacyPage());
+});
+app.get('/privacy', (req, res) => res.redirect(301, '/gizlilik'));
 
 // GET /404 - Generic 404 Error Page
 app.get('/404', (req, res) => {
