@@ -628,7 +628,8 @@ app.use('/api/swagger', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // GET / — Ana sayfa, sistem durumu
 app.get('/', (req, res) => {
-  if (req.accepts('html') && !req.accepts('json')) {
+  // Browsers send "Accept: text/html, ..., */*", which also matches json; pick the preferred type
+  if (req.accepts(['html', 'json']) === 'html') {
     return res.redirect('/home');
   }
   res.send('ok');
