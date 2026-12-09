@@ -1,0 +1,79 @@
+# Coolify deployment (Docker Compose build pack)
+#
+# In Coolify: + New Resource -> Public Repository -> this repo, Build Pack "Docker Compose",
+# Docker Compose Location "/docker-compose.coolify.yml".
+# Coolify's proxy provides HTTPS, so there is no Caddy here. The SERVICE_* variables are
+# Coolify "magic" variables: it generates the URL, the database password and the session
+# secret on the first deploy and keeps them. Optional settings (OAuth, Cloudinary, Mailtrap)
+# go in the resource's Environment Variables page.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_BACKEND_3000
+      - APP_BASE_URL=${SERVICE_URL_BACKEND}
+      - NODE_ENV=production
+      - PORT=3000
+      - TRUST_PROXY=1
+      - SESSION_SECRET=${SERVICE_PASSWORD_64_SESSION}
+      - DATABASE_URL=postgresql://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-alumni}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - LOGS_DIR=/app/logs
+      - MAILTRAP_MODE=${MAILTRAP_MODE:-live}
+      - MAILTRAP_API_TOKEN=${MAILTRAP_API_TOKEN:-}
+      - MAILTRAP_INBOX_ID=${MAILTRAP_INBOX_ID:-}
+      - MAILTRAP_FALLBACK_SANDBOX=${MAILTRAP_FALLBACK_SANDBOX:-false}
+      - MAIL_FROM_EMAIL=${MAIL_FROM_EMAIL:-}
+      - MAIL_FROM_NAME=${MAIL_FROM_NAME:-IU YBS Mezun Portali}
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:-}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
+    volumes:
+      - uploads:/app/src/public/uploads
+      - logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${SERVICE_USER_POSTGRES}
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - POSTGRES_DB=${POSTGRES_DB:-alumni}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads:
+  logs:
