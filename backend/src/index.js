@@ -29,6 +29,7 @@ const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const serverErrorGuardian = require('./middlewares/serverErrorGuardian');
 const NotFoundView = require('./views/notFoundView');
 const LegalViews = require('./views/legalViews');
+const { adminOnly } = require('./middlewares/accessMiddleware');
 const { attachCurrentUser } = require('./utils/sessionAuth');
 const RedisService = require('./services/redisService');
 const db = require('./db/db');
@@ -625,7 +626,8 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: IS_PRODUCTION ?
 app.use('/panel-assets', express.static(PANEL_DIR, { maxAge: IS_PRODUCTION ? '365d' : 0, immutable: IS_PRODUCTION }));
 
 // Swagger UI rotası (/api/swagger)
-app.use('/api/swagger', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// In production the API map (including admin endpoints) is shown to admins only
+app.use('/api/swagger', ...(IS_PRODUCTION ? adminOnly : []), swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // GET / — Ana sayfa, sistem durumu
 app.get('/', (req, res) => {

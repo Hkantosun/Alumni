@@ -99,6 +99,22 @@ Back up the database regularly, for example with a daily cron job running the ba
 - `/api/health` returns `503` when PostgreSQL is unreachable, so Docker restarts the container.
 - On `SIGTERM` the server stops taking requests and closes the database pool (at most 10 s).
 
+## Continuous deployment (GitHub Actions + Coolify)
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+```
+push ──▶ backend tests + panel tests/build (the green tick) ──▶ Coolify rebuilds ──▶ https://ybsalumni.com.tr
+```
+
+Only a push to `main` whose tests all pass is deployed. The deploy job starts a Coolify deployment through its API, waits until the build finishes (up to 20 minutes), then checks `/api/health` on the live site. A failing test or build stops the pipeline before anything reaches the server.
+
+One-time setup:
+
+1. In Coolify: **Settings → Advanced → API Access** on; **Keys & Tokens → API Tokens** → create a token with the `deploy` permission.
+2. Give the Coolify panel an HTTPS address so the token never travels over plain HTTP: a DNS A record `coolify` → server IP, then **Settings → Instance's Domain** = `https://coolify.<domain>`.
+3. In GitHub: **Settings → Secrets and variables → Actions** → add `COOLIFY_URL`, `COOLIFY_TOKEN` and `COOLIFY_APP_UUID` (the application's UUID from its Coolify URL).
+
 ## Hosting on a platform instead (Render, Railway, Fly.io)
 
 The same `backend/Dockerfile` works without Caddy: the platform provides HTTPS. Give it a managed PostgreSQL and Redis, set `DATABASE_URL`, `REDIS_HOST`, `REDIS_PORT` and the variables above, and set the health check path to `/api/health`. The Redis client has no password support, so Redis must be reachable without `AUTH` on a private network.

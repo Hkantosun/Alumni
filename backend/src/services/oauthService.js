@@ -120,13 +120,15 @@ const OAuthService = {
       ]);
 
       const ghUser = await userRes.json();
-      let email = ghUser.email;
-      if (!email && emailsRes.ok) {
+      // Only a verified address may be used: the account is matched by email, so an unverified
+      // address someone merely typed into GitHub would let them sign in as its real owner.
+      let email = null;
+      if (emailsRes.ok) {
         const emails = await emailsRes.json();
-        const primary = Array.isArray(emails)
-          ? emails.find(e => e.primary && e.verified) || emails.find(e => e.verified) || emails[0]
+        const verified = Array.isArray(emails)
+          ? emails.find(e => e.primary && e.verified) || emails.find(e => e.verified)
           : null;
-        if (primary) email = primary.email;
+        if (verified) email = verified.email;
       }
 
       if (!email) {
@@ -171,6 +173,10 @@ const OAuthService = {
       const gUser = await userRes.json();
       if (!userRes.ok || !gUser.email) {
         throw new Error('Google hesabınızdan e-posta bilgisi alınamadı.');
+      }
+      // Same rule as GitHub: never match an account by an unverified address
+      if (gUser.email_verified !== true && gUser.email_verified !== 'true') {
+        throw new Error('Google hesabınızın e-posta adresi doğrulanmamış.');
       }
 
       return {

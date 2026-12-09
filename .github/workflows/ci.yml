@@ -1,0 +1,122 @@
+# push -> tests (the green tick) -> Coolify builds -> https://ybsalumni.com.tr
+#
+# Every push and pull request runs the backend and panel tests. Only a push to main whose
+# tests all pass is deployed: the deploy job asks Coolify to rebuild the app, waits for the
+# build to finish, then checks the live health endpoint.
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   COOLIFY_URL       e.g. https://coolify.ybsalumni.com.tr (no trailing slash)
+#   COOLIFY_TOKEN     Coolify API token with the "deploy" permission
+#   COOLIFY_APP_UUID  the application's UUID (from its URL in Coolify)
+name: CI / Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push cancels the older run instead of deploying twice
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  panel:
+    name: Panel type check, tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: Deploy to Coolify
+    needs: [backend, panel]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://ybsalumni.com.tr
+    env:
+      COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+      COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+      COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
+    steps:
+      - name: Start the Coolify deployment
+        id: start
+        run: |
+          set -euo pipefail
+          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_APP_UUID" ]; then
+            echo "::error::COOLIFY_URL, COOLIFY_TOKEN and COOLIFY_APP_UUID secrets are required"
+            exit 1
+          fi
+          response=$(curl -sS --fail-with-body -X POST "$COOLIFY_URL/api/v1/deploy" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"uuid\":\"$COOLIFY_APP_UUID\",\"force\":false}")
+          echo "$response"
+          deployment=$(echo "$response" | jq -r '.deployments[0].deployment_uuid // empty')
+          if [ -z "$deployment" ]; then
+            echo "::error::Coolify did not start a deployment"
+            exit 1
+          fi
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the build to finish
+        env:
+          DEPLOYMENT: ${{ steps.start.outputs.deployment }}
+        run: |
+          set -euo pipefail
+          # Up to 20 minutes: the first build on a 1 GB server is slow
+          for i in $(seq 120); do
+            status=$(curl -sS -H "Authorization: Bearer $COOLIFY_TOKEN" \
+              "$COOLIFY_URL/api/v1/deployments/$DEPLOYMENT" | jq -r '.status // "unknown"')
+            echo "[$i] status: $status"
+            case "$status" in
+              finished) exit 0 ;;
+              failed|cancelled*) echo "::error::Coolify deployment $status. See the logs in Coolify."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out waiting for the deployment"
+          exit 1
+
+      - name: Check the live site
+        run: |
+          set -euo pipefail
+          for i in $(seq 18); do
+            if curl -sSf --max-time 10 https://ybsalumni.com.tr/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::https://ybsalumni.com.tr/api/health did not answer 200"
+          exit 1
