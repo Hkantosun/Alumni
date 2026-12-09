@@ -13,7 +13,8 @@
     "db:seed": "node src/db/seed.js",
     "db:seed:clean": "node src/db/seed.js --clean",
     "db:seed:jobs": "node src/db/jobPostingSeed.js",
-    "db:setup": "node src/db/migrate.js && node src/db/seed.js --clean"
+    "db:setup": "node src/db/migrate.js && node src/db/seed.js --clean",
+    "admin:create": "node src/db/createAdmin.js"
   },
   "dependencies": {
     "express": "^4.18.2",

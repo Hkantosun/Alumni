@@ -44,6 +44,14 @@ async function postToMailtrap(endpoint, token, payload) {
 
 const MailService = {
   /**
+   * True when an email provider is set up. Without it, sign-up skips email verification
+   * (accounts are verified at once) and password reset by email is unavailable.
+   */
+  isConfigured() {
+    return Boolean((process.env.MAILTRAP_API_TOKEN || '').trim());
+  },
+
+  /**
    * Low-level Mailtrap API sender (Live Sending API with optional Sandbox fallback)
    */
   async sendEmail({ toEmail, toName, subject, text, html, category = 'Transactional' }) {

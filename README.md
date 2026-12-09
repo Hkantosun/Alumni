@@ -9,6 +9,7 @@
 - [Who Uses This System](#-who-uses-this-system)
 - [Key Features](#-key-features)
 - [The One-Command Rule](#-the-one-command-rule)
+- [Production Deployment](#-production-deployment)
 - [API Documentation & Swagger UI](#-api-documentation--swagger-ui)
 - [Tech Stack](#-tech-stack)
 - [Database Design Documentation (ddd.md)](#-database-design-documentation-dddmd)
@@ -86,6 +87,19 @@ docker compose up
 - The final evaluation of the project will be performed by running this exact command.
 
 Because of this rule, Docker-compatibility is considered from the very beginning of development, not added at the end.
+
+---
+
+## 🚀 Production Deployment
+
+Production also starts with one command, using its own compose file with Caddy for automatic HTTPS:
+
+```bash
+cp .env.production.example .env.production   # fill in the domain and secrets
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
+
+Migrations run on every start, and `node src/db/createAdmin.js` creates the first admin. See [`DEPLOY.md`](DEPLOY.md) for the full guide: server and DNS requirements, configuration, backups and updates.
 
 ---
 
@@ -238,7 +252,7 @@ Visual identity and layout rules are documented in **[`brand.md`](./brand.md)**,
 The project includes an enterprise-grade database migration and seeding workflow configured for PostgreSQL 16:
 
 ### 1. ⚡ Migrations (`backend/src/db/migrations/`)
-Ten versioned migrations manage schema evolution idempotently with transactional `up` and `down` rollback capabilities:
+Eleven versioned migrations manage schema evolution idempotently with transactional `up` and `down` rollback capabilities:
 - `001_create_departments.js`: Academic departments table
 - `002_create_users.js`: Core users authentication & roles table
 - `003_create_profile_extensions.js`: 1:1 profile extensions (`alumni_profiles`, `student_profiles`, `academic_profiles`)
@@ -249,6 +263,7 @@ Ten versioned migrations manage schema evolution idempotently with transactional
 - `008_create_applications.js`: Job & internship applications
 - `009_add_application_questions.js`: `job_postings.questions` (screening questions, JSONB), `applications.answers` (JSONB) and `applications.contact_phone`
 - `010_create_messaging.js`: `connections` (one row per pair; a pending request or an accepted conversation), `messages` and `user_blocks`
+- `011_auth_tables_and_departments.js`: `users.resume_url`, `email_verification_tokens`, `password_reset_tokens`, `oauth_accounts` and the five departments, so a database built from migrations alone matches `schema.sql`
 
 ### 2. 🏭 Factories (`backend/src/db/factories/index.js`)
 Programmatic model factories generate realistic, domain-specific mock entities (Turkish names, university departments, tech companies, job titles, dates).
@@ -357,7 +372,7 @@ Alumni/
         │   ├── jobPostingSeed.js # Inserts the department job postings (npm run db:seed:jobs)
         │   ├── factories/       # Entity factories (User, Department, Profiles, Events, etc.)
         │   │   └── index.js
-        │   └── migrations/      # Versioned migration steps (001 to 010 with up/down)
+        │   └── migrations/      # Versioned migration steps (001 to 011 with up/down)
         ├── data/                # Seed content: jobPostings.js, announcements.js, academicStaff.js
         ├── middlewares/         # Express custom middleware layer
         │   ├── authMiddleware.js      # [Middleware] authenticate, checkAccountStatus, authorize, requireOwnership

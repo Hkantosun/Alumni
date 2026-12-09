@@ -2,10 +2,12 @@
 .env
 .env.local
 .env.*.local
+.env.production
 
 # Allow example environment templates
 !.example.env
 !.env.example
+!.env.production.example
 
 # Dependencies
 node_modules/
@@ -26,6 +28,8 @@ Thumbs.db
 # Large Media Files (>100MB GitHub limit)
 backend/src/public/videos/*.mov
 backend/src/public/videos/*.mp4
+# The home page clip is served in production, so it is tracked (41 MB, under GitHub's 100 MB limit)
+!backend/src/public/videos/kampus.mp4
 
 # User Uploaded Media (local fallback)
 backend/src/public/uploads/

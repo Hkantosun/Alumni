@@ -3,10 +3,10 @@
  * or through OAuth) brings them back there.
  */
 
-const { parseCookies } = require('./sessionAuth');
+const { parseCookies, COOKIE_ATTRS } = require('./sessionAuth');
 
 const COOKIE = 'alumni_return_to';
-const CLEAR_RETURN_COOKIE = `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+const CLEAR_RETURN_COOKIE = `${COOKIE}=; ${COOKIE_ATTRS}; Max-Age=0`;
 
 // Only paths inside this site; "//host" and "/\host" would leave it
 function safePath(value) {
@@ -15,7 +15,7 @@ function safePath(value) {
 
 function rememberReturnPath(req, res) {
   const path = safePath(req.query.next);
-  if (path) res.append('Set-Cookie', `${COOKIE}=${encodeURIComponent(path)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`);
+  if (path) res.append('Set-Cookie', `${COOKIE}=${encodeURIComponent(path)}; ${COOKIE_ATTRS}; Max-Age=3600`);
 }
 
 function getReturnPath(req) {

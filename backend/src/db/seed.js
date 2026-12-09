@@ -260,7 +260,17 @@ async function seedDatabase({ clean = false } = {}) {
   }
 }
 
+// Demo data (fake users, postings) must never land in the live database by accident.
+// ALLOW_DEMO_SEED=true overrides this for a production-mode demo instance.
+function refuseInProduction() {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+    console.error('Refusing to seed demo data: NODE_ENV=production. Set ALLOW_DEMO_SEED=true to override.');
+    process.exit(1);
+  }
+}
+
 if (require.main === module) {
+  refuseInProduction();
   const shouldClean = process.argv.includes('--clean');
   seedDatabase({ clean: shouldClean })
     .then(() => process.exit(0))

@@ -8,7 +8,23 @@ const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 
 const SESSION_COOKIE_NAME = 'alumni_session';
-const SESSION_SECRET = process.env.SESSION_SECRET || 'iu-ybs-alumni-dev-secret-2026';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const DEV_SESSION_SECRET = 'iu-ybs-alumni-dev-secret-2026';
+const SESSION_SECRET = process.env.SESSION_SECRET || DEV_SESSION_SECRET;
+
+// In production a missing or weak secret would let anyone forge an admin session: refuse to start.
+if (IS_PRODUCTION && (SESSION_SECRET === DEV_SESSION_SECRET || SESSION_SECRET.length < 32)) {
+  throw new Error('SESSION_SECRET must be set to a random value of at least 32 characters when NODE_ENV=production.');
+}
+
+// Secure cookies are only sent over HTTPS. On by default in production; COOKIE_SECURE=false turns it off
+// (only for a production-mode trial over plain http://localhost).
+const COOKIE_SECURE = process.env.COOKIE_SECURE
+  ? process.env.COOKIE_SECURE === 'true'
+  : IS_PRODUCTION;
+const SECURE_ATTR = COOKIE_SECURE ? '; Secure' : '';
+// Shared attributes for every cookie this app sets
+const COOKIE_ATTRS = `Path=/; HttpOnly; SameSite=Lax${SECURE_ATTR}`;
 const authStorage = new AsyncLocalStorage();
 
 function base64UrlEncode(input) {
@@ -98,13 +114,14 @@ function setSessionCookie(res, token, maxAgeSeconds) {
     'SameSite=Lax',
     `Max-Age=${maxAgeSeconds}`
   ];
+  if (COOKIE_SECURE) cookieParts.push('Secure');
   res.setHeader('Set-Cookie', cookieParts.join('; '));
 }
 
 function clearSessionCookie(res) {
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    `${SESSION_COOKIE_NAME}=; ${COOKIE_ATTRS}; Max-Age=0`
   );
 }
 
@@ -129,6 +146,7 @@ function getCurrentUser() {
 
 module.exports = {
   SESSION_COOKIE_NAME,
+  COOKIE_ATTRS,
   parseCookies,
   signSessionToken,
   verifySessionToken,

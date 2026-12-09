@@ -9,6 +9,7 @@ const MailService = require('../services/mailService');
 const OAuthService = require('../services/oauthService');
 const {
   parseCookies,
+  COOKIE_ATTRS,
   signSessionToken,
   setSessionCookie,
   clearSessionCookie
@@ -116,6 +117,13 @@ const AuthController = {
       }
 
       const { user, verification } = await UserModel.registerWithProfile(formData);
+
+      // No email provider yet: verify the account at once so the person can sign in
+      if (!MailService.isConfigured()) {
+        const verifiedUser = await UserModel.verifyEmailByToken(verification.token);
+        return res.status(201).send(AuthViews.renderVerifySuccessPage({ user: verifiedUser || user }));
+      }
+
       const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
       const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(verification.token)}`;
 
@@ -332,6 +340,13 @@ const AuthController = {
       }
 
       const verification = await UserModel.createVerificationToken(user.id);
+
+      // No email provider yet: accounts made before that would otherwise stay locked out
+      if (!MailService.isConfigured()) {
+        const verifiedUser = await UserModel.verifyEmailByToken(verification.token);
+        return res.send(AuthViews.renderVerifySuccessPage({ user: verifiedUser || user }));
+      }
+
       const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
       const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(verification.token)}`;
 
@@ -374,6 +389,15 @@ const AuthController = {
         return res.status(400).send(
           AuthViews.renderForgotPasswordPage({
             error: 'Lütfen kayıtlı e-posta adresinizi giriniz.'
+          })
+        );
+      }
+
+      if (!MailService.isConfigured()) {
+        return res.status(503).send(
+          AuthViews.renderForgotPasswordPage({
+            email,
+            error: 'E-posta ile şifre sıfırlama şu anda kullanılamıyor. Şifrenizi sıfırlamak için site yöneticisiyle iletişime geçin.'
           })
         );
       }
@@ -513,7 +537,7 @@ const AuthController = {
 
       res.setHeader(
         'Set-Cookie',
-        `${OAuthService.STATE_COOKIE_NAME}=${encodeURIComponent(state)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`
+        `${OAuthService.STATE_COOKIE_NAME}=${encodeURIComponent(state)}; ${COOKIE_ATTRS}; Max-Age=600`
       );
       return res.redirect(authUrl);
     };
@@ -558,8 +582,8 @@ const AuthController = {
         const ttlSeconds = 7 * 24 * 60 * 60;
         const sessionToken = signSessionToken(user, ttlSeconds);
         res.setHeader('Set-Cookie', [
-          `${OAuthService.STATE_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-          `alumni_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlSeconds}`,
+          `${OAuthService.STATE_COOKIE_NAME}=; ${COOKIE_ATTRS}; Max-Age=0`,
+          `alumni_session=${encodeURIComponent(sessionToken)}; ${COOKIE_ATTRS}; Max-Age=${ttlSeconds}`,
           CLEAR_RETURN_COOKIE
         ]);
 

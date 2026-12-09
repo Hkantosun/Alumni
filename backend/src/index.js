@@ -30,9 +30,20 @@ const serverErrorGuardian = require('./middlewares/serverErrorGuardian');
 const NotFoundView = require('./views/notFoundView');
 const { attachCurrentUser } = require('./utils/sessionAuth');
 const RedisService = require('./services/redisService');
+const db = require('./db/db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+app.disable('x-powered-by');
+
+// Behind a reverse proxy (Caddy, Nginx, a PaaS load balancer) req.protocol, req.ip and
+// rate limiting must use X-Forwarded-* headers. TRUST_PROXY = hop count, or 'false' to turn it off.
+const TRUST_PROXY = process.env.TRUST_PROXY ?? (IS_PRODUCTION ? '1' : 'false');
+if (TRUST_PROXY !== 'false') {
+  app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? parseInt(TRUST_PROXY, 10) : TRUST_PROXY);
+}
 
 // Swagger OpenAPI Tanımlaması
 const swaggerDefinition = {
@@ -44,8 +55,8 @@ const swaggerDefinition = {
   },
   servers: [
     {
-      url: 'http://localhost:3000',
-      description: 'Yerel Geliştirme Sunucusu (Local Development Server)'
+      url: '/',
+      description: 'Bu sunucu (This server)'
     }
   ],
   paths: {
@@ -591,12 +602,26 @@ const swaggerSpec = swaggerJsdoc({ swaggerDefinition, apis: [] });
 
 // Middleware
 app.use(loggerMiddleware);
+
+// Security headers (no CSP: the server-rendered pages use inline scripts and styles)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (IS_PRODUCTION && req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(attachCurrentUser);
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/panel-assets', express.static(PANEL_DIR));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: IS_PRODUCTION ? '1d' : 0 }));
+// Vite emits content-hashed file names, so panel assets can be cached for a year
+app.use('/panel-assets', express.static(PANEL_DIR, { maxAge: IS_PRODUCTION ? '365d' : 0, immutable: IS_PRODUCTION }));
 
 // Swagger UI rotası (/api/swagger)
 app.use('/api/swagger', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
@@ -611,12 +636,16 @@ app.get('/', (req, res) => {
 
 // GET /api/health - Health check JSON response
 app.get('/api/health', async (req, res) => {
-  const redisUp = await RedisService.ping();
-  res.json({
-    status: 'ok',
-    message: 'Backend is healthy',
+  const [dbUp, redisUp] = await Promise.all([
+    db.query('SELECT 1').then(() => true, () => false),
+    RedisService.ping()
+  ]);
+  // Postgres is required; Redis degrades gracefully, so it does not fail the check
+  res.status(dbUp ? 200 : 503).json({
+    status: dbUp ? 'ok' : 'error',
+    message: dbUp ? 'Backend is healthy' : 'Database unavailable',
     services: {
-      postgres: 'connected',
+      postgres: dbUp ? 'connected' : 'unavailable',
       redis: redisUp ? 'connected' : 'unavailable'
     },
     timestamp: new Date().toISOString()
@@ -719,6 +748,18 @@ app.use(notFoundGuardian);
 app.use(serverErrorGuardian);
 
 // Sunucuyu başlat
-app.listen(PORT, () => {
-  console.log(`Alumni backend listening on http://localhost:${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`Alumni backend listening on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
+
+// Graceful shutdown: docker stop / platform redeploys send SIGTERM
+function shutdown(signal) {
+  console.log(`${signal} received, closing server...`);
+  server.close(() => {
+    db.pool.end().finally(() => process.exit(0));
+  });
+  // Open SSE streams keep connections alive; do not wait for them forever
+  setTimeout(() => process.exit(0), 10000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

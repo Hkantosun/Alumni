@@ -1,6 +1,14 @@
 .env
+.env.*
+!.env.example
 .git
 **/node_modules
 logs
-backend/src/public/videos
+backend/logs
+docs
+**/.DS_Store
+frontend/dist
+# Only the campus clip is served; the raw recordings stay out of the image
+backend/src/public/videos/*
+!backend/src/public/videos/kampus.mp4
 backend/src/public/uploads

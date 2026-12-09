@@ -1,0 +1,15 @@
+# Caddy gets and renews the Let's Encrypt certificate for $DOMAIN on its own.
+# The domain's DNS A/AAAA record must point at this server, and ports 80 and 443 must be open.
+{$DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy backend:3000 {
+		# Server-sent events (live messages): pass each event through at once
+		flush_interval -1
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
