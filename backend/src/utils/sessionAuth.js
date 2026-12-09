@@ -61,6 +61,34 @@ function signSessionToken(user, ttlSeconds = 86400) {
   return `${encodedPayload}.${signature}`;
 }
 
+/**
+ * Short-lived signed data that is not a session (for example a Google/GitHub sign-in waiting for
+ * the person to finish their profile). The purpose is part of the key, so such a token can never
+ * be accepted as a session token or for another purpose.
+ */
+function signData(data, purpose, ttlSeconds) {
+  const encoded = base64UrlEncode(JSON.stringify({ ...data, purpose, exp: Math.floor(Date.now() / 1000) + ttlSeconds }));
+  const sig = crypto.createHmac('sha256', `${SESSION_SECRET}:${purpose}`).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyData(token, purpose) {
+  if (typeof token !== 'string') return null;
+  const [encoded, sig, extra] = token.split('.');
+  if (!encoded || !sig || extra !== undefined) return null;
+  const expected = crypto.createHmac('sha256', `${SESSION_SECRET}:${purpose}`).update(encoded).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(base64UrlDecode(encoded));
+    if (data.purpose !== purpose || !data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 function verifySessionToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const parts = token.split('.');
@@ -150,6 +178,8 @@ module.exports = {
   parseCookies,
   signSessionToken,
   verifySessionToken,
+  signData,
+  verifyData,
   setSessionCookie,
   clearSessionCookie,
   attachCurrentUser,

@@ -5,7 +5,8 @@ const { authenticate, checkAccountStatus, authorize } = require('../middlewares/
 
 router.use(authenticate, checkAccountStatus());
 
-router.get('/', DashboardController.renderDashboard);
+// The panel is for admins only; everyone else goes back to the site
+router.get('/', (req, res, next) => (req.user && req.user.role === 'admin' ? next() : res.redirect('/home')), DashboardController.renderDashboard);
 router.post('/mentorship-request', authorize('student'), DashboardController.createMentorshipRequest);
 router.post('/mentorship-requests/:id/respond', authorize('alumni'), DashboardController.respondMentorshipRequest);
 router.post('/toggle-mentorship', authorize('alumni'), DashboardController.toggleMentorshipAvailability);

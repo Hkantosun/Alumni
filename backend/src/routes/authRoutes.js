@@ -47,6 +47,10 @@ router.get('/auth/github/callback', AuthController.oauthCallback('github'));
 router.get('/auth/google', AuthController.oauthStart('google'));
 router.get('/auth/google/callback', AuthController.oauthCallback('google'));
 
+// First Google/GitHub sign-in: choose a role and fill in the profile before the account exists
+router.get('/auth/tamamla', AuthController.renderOAuthComplete);
+router.post('/auth/tamamla', registerRateLimit, AuthController.completeOAuth);
+
 router.post('/logout', AuthController.logout);
 router.get('/logout', AuthController.logout);
 

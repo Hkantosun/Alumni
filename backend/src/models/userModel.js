@@ -613,9 +613,12 @@ const UserModel = {
   },
 
   /**
-   * Find or create a user via OAuth 2.0 provider (GitHub / Google) inside a transaction.
+   * Find the user for an OAuth 2.0 (GitHub / Google) sign-in inside a transaction: the account
+   * already linked to this provider id, or an existing account with the same (verified) email,
+   * which then gets linked. Returns null for a new person: they must first choose a role and
+   * fill in their profile (see createOAuthUser), so no account is created with a guessed role.
    */
-  async findOrCreateOAuthUser({ provider, providerUserId, email, firstName, lastName, avatarUrl }) {
+  async findOAuthUser({ provider, providerUserId, email, avatarUrl }) {
     const client = await db.pool.connect();
     try {
       await client.query('BEGIN');
@@ -655,7 +658,11 @@ const UserModel = {
       );
 
       let userRow = existingRes.rows[0] || null;
-      if (userRow) {
+      if (!userRow) {
+        await client.query('COMMIT');
+        return null;
+      }
+      {
         const updatedRes = await client.query(
           `UPDATE users
            SET is_verified = TRUE,
@@ -666,22 +673,6 @@ const UserModel = {
           [avatarUrl || null, userRow.id]
         );
         userRow = updatedRes.rows[0];
-      } else {
-        // 3. Create new verified alumni user
-        const randomPasswordHash = hashPassword(crypto.randomBytes(24).toString('hex'));
-        const createdRes = await client.query(
-          `INSERT INTO users (email, password_hash, role, first_name, last_name, profile_image_url, is_active, is_verified, created_at, updated_at)
-           VALUES ($1, $2, 'alumni', $3, $4, $5, TRUE, TRUE, NOW(), NOW())
-           RETURNING id, email, role, first_name, last_name, phone, profile_image_url, is_active, is_verified, created_at, updated_at;`,
-          [
-            email.toLowerCase(),
-            randomPasswordHash,
-            firstName || 'Portal',
-            lastName || 'User',
-            avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`
-          ]
-        );
-        userRow = createdRes.rows[0];
       }
 
       await client.query(
@@ -699,6 +690,30 @@ const UserModel = {
     } finally {
       client.release();
     }
+  },
+
+  /**
+   * Creates the account for a first-time OAuth sign-in once the person has chosen a role and
+   * filled in their profile: same records as normal registration, already verified (the provider
+   * verified the email), with a random password they never need, linked to the provider.
+   */
+  async createOAuthUser(oauth, formData) {
+    const { user, verification } = await UserModel.registerWithProfile({
+      ...formData,
+      email: oauth.email,
+      password: crypto.randomBytes(24).toString('hex')
+    });
+    const verified = await UserModel.verifyEmailByToken(verification.token);
+    await db.query(
+      `INSERT INTO oauth_accounts (user_id, provider, provider_user_id, provider_email, created_at)
+       VALUES ($1, $2, $3, $4, NOW())
+       ON CONFLICT (provider, provider_user_id) DO NOTHING;`,
+      [user.id, oauth.provider, oauth.providerUserId, oauth.email]
+    );
+    if (oauth.avatarUrl) {
+      await db.query('UPDATE users SET profile_image_url = $1 WHERE id = $2', [oauth.avatarUrl, user.id]);
+    }
+    return { ...(verified || user), profile_image_url: oauth.avatarUrl || (verified || user).profile_image_url };
   },
 
   /**

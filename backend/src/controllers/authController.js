@@ -10,6 +10,8 @@ const OAuthService = require('../services/oauthService');
 const {
   parseCookies,
   COOKIE_ATTRS,
+  signData,
+  verifyData,
   signSessionToken,
   setSessionCookie,
   clearSessionCookie
@@ -17,6 +19,57 @@ const {
 const { CLEAR_RETURN_COOKIE, safePath, rememberReturnPath, getReturnPath } = require('../utils/returnTo');
 
 const ALLOWED_SELF_REGISTER_ROLES = ['alumni', 'student', 'academic_staff'];
+
+// A first-time Google/GitHub sign-in waits here (signed, 30 minutes) until the profile is filled in
+const OAUTH_PENDING_COOKIE = 'alumni_oauth_pending';
+const OAUTH_PENDING_PURPOSE = 'oauth-pending';
+const OAUTH_PENDING_TTL = 30 * 60;
+const PROVIDER_LABELS = { github: 'GitHub', google: 'Google' };
+
+/**
+ * Role, department and role-specific fields, shared by registration and OAuth profile completion.
+ * Returns an error message, or null when the fields are valid.
+ */
+function validateProfileFields(formData, departments) {
+  const role = (formData.role || '').trim().toLowerCase();
+  const departmentId = parseInt(formData.department_id, 10);
+
+  if (!(formData.first_name || '').trim() || !(formData.last_name || '').trim()) {
+    return 'Ad ve soyad alanları zorunludur.';
+  }
+  if (!ALLOWED_SELF_REGISTER_ROLES.includes(role)) {
+    return 'Geçersiz üyelik türü seçildi.';
+  }
+  if (!departments.find(d => d.id === departmentId)) {
+    return 'Lütfen geçerli bir bölüm seçiniz.';
+  }
+
+  if (role === 'alumni') {
+    const gradYear = parseInt(formData.graduation_year, 10);
+    if (isNaN(gradYear) || gradYear < 1950 || gradYear > 2035) {
+      return 'Lütfen 1950 veya sonrası için geçerli bir mezuniyet yılı giriniz.';
+    }
+  } else if (role === 'student') {
+    const studentNumber = (formData.student_number || '').trim();
+    const enrollmentYear = parseInt(formData.enrollment_year, 10);
+    const expectedGradYear = parseInt(formData.expected_graduation_year, 10);
+    if (!studentNumber) {
+      return 'Öğrenci kaydı için öğrenci numarası zorunludur.';
+    }
+    if (isNaN(enrollmentYear) || isNaN(expectedGradYear) || expectedGradYear < enrollmentYear) {
+      return 'Tahmini mezuniyet yılı, giriş yılından küçük olamaz.';
+    }
+  } else if (role === 'academic_staff') {
+    if (!(formData.academic_title || '').trim()) {
+      return 'Akademik personel kaydı için akademik unvan zorunludur.';
+    }
+  }
+  return null;
+}
+
+function readOAuthPending(req) {
+  return verifyData(parseCookies(req.headers.cookie)[OAUTH_PENDING_COOKIE], OAUTH_PENDING_PURPOSE);
+}
 
 
 const REGISTER_REASONS = {
@@ -79,35 +132,9 @@ const AuthController = {
         return renderError(400, 'Şifre ve şifre tekrarı birbiriyle eşleşmiyor.');
       }
 
-      if (!ALLOWED_SELF_REGISTER_ROLES.includes(role)) {
-        return renderError(400, 'Geçersiz üyelik türü seçildi.');
-      }
-
-      const selectedDept = departments.find(d => d.id === departmentId);
-      if (!selectedDept) {
-        return renderError(400, 'Lütfen geçerli bir bölüm seçiniz.');
-      }
-
-      // Role-specific validation
-      if (role === 'alumni') {
-        const gradYear = parseInt(formData.graduation_year, 10);
-        if (isNaN(gradYear) || gradYear < 1950 || gradYear > 2035) {
-          return renderError(400, 'Lütfen 1950 veya sonrası için geçerli bir mezuniyet yılı giriniz.');
-        }
-      } else if (role === 'student') {
-        const studentNumber = (formData.student_number || '').trim();
-        const enrollmentYear = parseInt(formData.enrollment_year, 10);
-        const expectedGradYear = parseInt(formData.expected_graduation_year, 10);
-        if (!studentNumber) {
-          return renderError(400, 'Öğrenci kaydı için öğrenci numarası zorunludur.');
-        }
-        if (isNaN(enrollmentYear) || isNaN(expectedGradYear) || expectedGradYear < enrollmentYear) {
-          return renderError(400, 'Tahmini mezuniyet yılı, giriş yılından küçük olamaz.');
-        }
-      } else if (role === 'academic_staff') {
-        if (!(formData.academic_title || '').trim()) {
-          return renderError(400, 'Akademik personel kaydı için akademik unvan zorunludur.');
-        }
+      const profileError = validateProfileFields(formData, departments);
+      if (profileError) {
+        return renderError(400, profileError);
       }
 
       // Check existing email early
@@ -546,6 +573,79 @@ const AuthController = {
   /**
    * GET /auth/:provider/callback - Complete OAuth 2.0 flow and sign user in
    */
+  /**
+   * GET /auth/tamamla - First Google/GitHub sign-in: choose a role and fill in the profile
+   */
+  async renderOAuthComplete(req, res, next) {
+    try {
+      const pending = readOAuthPending(req);
+      if (!pending) {
+        return res.redirect('/login');
+      }
+      const departments = await DepartmentModel.getAll();
+      return res.send(AuthViews.renderRegisterPage({
+        departments,
+        formData: { first_name: pending.firstName, last_name: pending.lastName },
+        oauth: { providerLabel: PROVIDER_LABELS[pending.provider] || pending.provider, email: pending.email }
+      }));
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * POST /auth/tamamla - Create the account for a first-time Google/GitHub sign-in
+   */
+  async completeOAuth(req, res, next) {
+    const formData = req.body || {};
+    try {
+      const pending = readOAuthPending(req);
+      if (!pending) {
+        return res.status(400).send(AuthViews.renderLoginPage({
+          error: 'Oturumun süresi doldu. Lütfen Google veya GitHub ile tekrar giriş yapın.'
+        }));
+      }
+
+      const departments = await DepartmentModel.getAll();
+      const oauthView = { providerLabel: PROVIDER_LABELS[pending.provider] || pending.provider, email: pending.email };
+      const renderError = (statusCode, message) => res.status(statusCode).send(
+        AuthViews.renderRegisterPage({ departments, formData, error: message, oauth: oauthView })
+      );
+
+      const profileError = validateProfileFields(formData, departments);
+      if (profileError) {
+        return renderError(400, profileError);
+      }
+
+      // The email comes only from the signed provider identity, never from the form
+      if (await UserModel.findByEmail(pending.email)) {
+        return renderError(409, 'Bu e-posta adresiyle zaten bir hesap var. Lütfen tekrar Google veya GitHub ile giriş yapın.');
+      }
+
+      const user = await UserModel.createOAuthUser(pending, formData);
+
+      const ttlSeconds = 7 * 24 * 60 * 60;
+      const sessionToken = signSessionToken(user, ttlSeconds);
+      res.setHeader('Set-Cookie', [
+        `${OAUTH_PENDING_COOKIE}=; ${COOKIE_ATTRS}; Max-Age=0`,
+        `alumni_session=${encodeURIComponent(sessionToken)}; ${COOKIE_ATTRS}; Max-Age=${ttlSeconds}`,
+        CLEAR_RETURN_COOKIE
+      ]);
+      return res.redirect(getReturnPath(req) || '/home');
+    } catch (err) {
+      if (err && err.code === '23505') {
+        const departments = await DepartmentModel.getAll().catch(() => []);
+        return res.status(409).send(AuthViews.renderRegisterPage({
+          departments,
+          formData,
+          error: 'Bu öğrenci numarası veya e-posta sistemde zaten kayıtlı.',
+          oauth: { providerLabel: PROVIDER_LABELS[(readOAuthPending(req) || {}).provider] || '', email: (readOAuthPending(req) || {}).email || '' }
+        }));
+      }
+      next(err);
+    }
+  },
+
   oauthCallback(provider) {
     return async (req, res, next) => {
       try {
@@ -569,7 +669,25 @@ const AuthController = {
         }
 
         const profile = await OAuthService.exchangeCodeForProfile(provider, code, req);
-        const user = await UserModel.findOrCreateOAuthUser(profile);
+        const user = await UserModel.findOAuthUser(profile);
+
+        // First sign-in: no account yet. Keep the verified provider identity in a signed cookie
+        // and ask for the role and profile before creating anything.
+        if (!user) {
+          const pending = signData({
+            provider: profile.provider,
+            providerUserId: profile.providerUserId,
+            email: profile.email,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            avatarUrl: profile.avatarUrl
+          }, OAUTH_PENDING_PURPOSE, OAUTH_PENDING_TTL);
+          res.setHeader('Set-Cookie', [
+            `${OAuthService.STATE_COOKIE_NAME}=; ${COOKIE_ATTRS}; Max-Age=0`,
+            `${OAUTH_PENDING_COOKIE}=${encodeURIComponent(pending)}; ${COOKIE_ATTRS}; Max-Age=${OAUTH_PENDING_TTL}`
+          ]);
+          return res.redirect('/auth/tamamla');
+        }
 
         if (!user.is_active) {
           return res.status(403).send(
@@ -587,7 +705,7 @@ const AuthController = {
           CLEAR_RETURN_COOKIE
         ]);
 
-        return res.redirect(getReturnPath(req) || '/dashboard');
+        return res.redirect(getReturnPath(req) || (user.role === 'admin' ? '/dashboard' : '/home'));
       } catch (err) {
         console.error(`OAuth ${provider} callback error:`, err.message);
         return res.status(400).send(

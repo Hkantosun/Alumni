@@ -16,10 +16,13 @@ const AuthViews = {
   /**
    * Render the Registration Page (GET /register)
    */
-  renderRegisterPage({ departments = [], formData = {}, error = null, info = null } = {}) {
+  renderRegisterPage({ departments = [], formData = {}, error = null, info = null, oauth = null } = {}) {
+    // oauth = { providerLabel, email }: first Google/GitHub sign-in completing its profile
+    // (no email or password fields; the email comes from the provider)
+    // After a Google/GitHub sign-in nothing is preselected: the person must pick their role
     const selectedRole = ['alumni', 'student', 'academic_staff'].includes(formData.role)
       ? formData.role
-      : 'alumni';
+      : (oauth ? null : 'alumni');
 
     const departmentOptions = departments.map(dept => {
       const selected = String(formData.department_id || '') === String(dept.id) ? 'selected' : '';
@@ -40,7 +43,7 @@ const AuthViews = {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Kayıt Ol — İÜ YBS Mezun & Kariyer Portalı</title>
+        <title>${oauth ? 'Profilini Tamamla' : 'Kayıt Ol'} — İÜ YBS Mezun & Kariyer Portalı</title>
         <link rel="icon" href="/favicon.png?v=2" type="image/png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
@@ -114,8 +117,10 @@ const AuthViews = {
 
           <div class="reg-body">
             <div class="reg-form-wrap">
-              <h1 class="reg-title">Kayıt ol</h1>
-              <p class="reg-sub">Zaten hesabınız var mı? <a href="/login">Giriş yap</a></p>
+              <h1 class="reg-title">${oauth ? 'Profilini tamamla' : 'Kayıt ol'}</h1>
+              ${oauth
+                ? `<p class="reg-sub">${escapeHtml(oauth.providerLabel)} hesabınla giriş yaptın. Portalı kullanmak için üyelik türünü ve bölüm bilgilerini seç. <a href="/login">Vazgeç</a></p>`
+                : '<p class="reg-sub">Zaten hesabınız var mı? <a href="/login">Giriş yap</a></p>'}
               <ol class="reg-steps">
                 <li data-step-label>Üyelik türü</li>
                 <li data-step-label>Hesap bilgileri</li>
@@ -123,12 +128,12 @@ const AuthViews = {
               </ol>
               ${errorBanner}
 
-              <form action="/register" method="POST" id="registerForm">
+              <form action="${oauth ? '/auth/tamamla' : '/register'}" method="POST" id="registerForm">
                 <fieldset class="reg-step" data-step>
                   <legend tabindex="-1">Portala hangi sıfatla katılıyorsunuz?</legend>
                   <div class="role-list">
                       <label class="role-card">
-                        <input type="radio" name="role" value="alumni" ${selectedRole === 'alumni' ? 'checked' : ''}>
+                        <input type="radio" name="role" value="alumni" ${selectedRole === 'alumni' ? 'checked' : ''} required>
                         <span class="role-card-title">Mezun</span>
                         <span class="role-card-desc">Kariyer bilgisi paylaşın, iş ilanı açın ve mentörlük verin.</span>
                       </label>
@@ -158,8 +163,12 @@ const AuthViews = {
                   </div>
                     <div class="form-group u-grid-column-1--1">
                     <label for="email">E-posta Adresi</label>
-                    <input type="email" id="email" name="email" value="${escapeHtml(formData.email || '')}" placeholder="ör. zeynep.kaya@istanbul.edu.tr" autocomplete="email" required>
+                    ${oauth
+                      ? `<input type="email" id="email" value="${escapeHtml(oauth.email)}" readonly aria-describedby="emailNote">
+                         <small id="emailNote" class="u-color-steel">${escapeHtml(oauth.providerLabel)} hesabından alındı, değiştirilemez.</small>`
+                      : `<input type="email" id="email" name="email" value="${escapeHtml(formData.email || '')}" placeholder="ör. zeynep.kaya@istanbul.edu.tr" autocomplete="email" required>`}
                   </div>
+                  ${oauth ? '' : `
                     <div class="form-group">
                     <label for="password">Şifre</label>
                     <input type="password" id="password" name="password" minlength="6" autocomplete="new-password" placeholder="En az 6 karakter" required>
@@ -167,7 +176,7 @@ const AuthViews = {
                     <div class="form-group">
                     <label for="confirm_password">Şifre Tekrar</label>
                     <input type="password" id="confirm_password" name="confirm_password" minlength="6" placeholder="Şifrenizi tekrar girin" autocomplete="new-password" required>
-                  </div>
+                  </div>`}
                   </div>
                 </fieldset>
 
@@ -285,7 +294,7 @@ const AuthViews = {
                 <div class="reg-actions">
                   <button type="button" class="btn btn-secondary" id="regBack" hidden>Geri</button>
                   <button type="button" class="btn btn-primary" id="regNext" hidden>Devam et</button>
-                  <button type="submit" class="btn btn-primary" id="regSubmit">Hesabı oluştur</button>
+                  <button type="submit" class="btn btn-primary" id="regSubmit">${oauth ? 'Kaydı tamamla' : 'Hesabı oluştur'}</button>
                 </div>
               </form>
             </div>
@@ -310,7 +319,8 @@ const AuthViews = {
             form.noValidate = true;
 
             function syncRole() {
-              const role = form.querySelector('input[name="role"]:checked').value;
+              const checked = form.querySelector('input[name="role"]:checked');
+              const role = checked ? checked.value : null;
               form.querySelectorAll('.role-section').forEach(function (section) {
                 const isActive = section.dataset.roleSection === role;
                 section.classList.toggle('active', isActive);
@@ -336,6 +346,7 @@ const AuthViews = {
             }
 
             function checkPasswords() {
+              if (!password || !confirm) return; // profile completion after Google/GitHub sign-in has no password
               confirm.setCustomValidity(confirm.value && password.value !== confirm.value ? 'Şifreler eşleşmiyor.' : '');
             }
 
@@ -351,8 +362,10 @@ const AuthViews = {
               return false;
             }
 
-            password.addEventListener('input', checkPasswords);
-            confirm.addEventListener('input', checkPasswords);
+            if (password && confirm) {
+              password.addEventListener('input', checkPasswords);
+              confirm.addEventListener('input', checkPasswords);
+            }
             form.querySelectorAll('input[name="role"]').forEach(function (radio) { radio.addEventListener('change', syncRole); });
             back.addEventListener('click', function () { show(current - 1, true); });
             next.addEventListener('click', function () { if (stepIsValid()) show(current + 1, true); });
