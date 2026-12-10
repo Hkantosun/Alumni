@@ -344,9 +344,8 @@ const MintlifyTheme = {
       }
 
       .nav-user-pill {
-        max-width: 190px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        max-width: 220px;
+        min-width: 0;
       }
 
       /* BUTTONS */

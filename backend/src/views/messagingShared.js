@@ -40,6 +40,10 @@ const BELL_STYLES = `
   .um-wrap { position: relative; }
   .nav-actions .um-toggle { gap: 8px; }
   .um-toggle .um-caret { width: 12px; height: 12px; opacity: 0.7; }
+  /* Pill shows the first name and role; the full name is in the menu. The caret and dots never shrink. */
+  .um-toggle .um-caret, .um-toggle .mint-dot, .um-toggle .um-dot { flex-shrink: 0; }
+  .um-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 1024px) { .um-role { display: none; } }
   .um-dot { width: 8px; height: 8px; border-radius: 50%; background-color: #b4472f; }
   .um-dot[hidden] { display: none; }
   .um-menu { position: absolute; z-index: 1100; top: calc(100% + 10px); right: 0; min-width: 240px; padding: 6px; background-color: #ffffff; color: var(--ink); border: 1px solid var(--hairline-strong, #cfc5b3); border-radius: 12px; box-shadow: 0 18px 48px rgba(13, 27, 46, 0.18); text-align: left; }
@@ -303,9 +307,10 @@ const CONNECT_SCRIPT = `
 function renderUserMenu(user, roleLabel, escapeHtml) {
   return `
           <div class="um-wrap" id="umWrap">
-            <button type="button" class="btn btn-secondary nav-user-pill um-toggle" aria-haspopup="true" aria-expanded="false" title="Hesabım">
+            <button type="button" class="btn btn-secondary nav-user-pill um-toggle" aria-haspopup="true" aria-expanded="false" title="${escapeHtml(user.name)} · Hesabım">
               <span class="um-dot" data-um-dot hidden></span>
-              <span class="mint-dot"></span> ${escapeHtml(user.name)} · ${escapeHtml(roleLabel)}
+              <span class="mint-dot"></span>
+              <span class="um-label"><span class="um-first">${escapeHtml(String(user.name || '').trim().split(/\s+/)[0])}</span><span class="um-role"> · ${escapeHtml(roleLabel)}</span></span>
               <svg class="um-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg>
             </button>
             <div class="um-menu" hidden role="menu" aria-label="Hesabım">
