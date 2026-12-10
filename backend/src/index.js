@@ -29,6 +29,7 @@ const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const serverErrorGuardian = require('./middlewares/serverErrorGuardian');
 const NotFoundView = require('./views/notFoundView');
 const LegalViews = require('./views/legalViews');
+const { seoTags, robotsTxt, sitemapXml } = require('./utils/seo');
 const { adminOnly } = require('./middlewares/accessMiddleware');
 const { attachCurrentUser } = require('./utils/sessionAuth');
 const RedisService = require('./services/redisService');
@@ -601,6 +602,10 @@ const swaggerDefinition = {
 };
 
 const swaggerSpec = swaggerJsdoc({ swaggerDefinition, apis: [] });
+// The course exercise routes exist only in development, so the live documentation leaves them out
+if (IS_PRODUCTION && swaggerSpec.paths) {
+  ['/Hello', '/Hello/{name}', '/sum/{number1}/{number2}'].forEach(p => delete swaggerSpec.paths[p]);
+}
 
 // Middleware
 app.use(loggerMiddleware);
@@ -621,6 +626,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(attachCurrentUser);
+app.use(seoTags);
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: IS_PRODUCTION ? '1d' : 0 }));
 // Vite emits content-hashed file names, so panel assets can be cached for a year
 app.use('/panel-assets', express.static(PANEL_DIR, { maxAge: IS_PRODUCTION ? '365d' : 0, immutable: IS_PRODUCTION }));
@@ -661,6 +667,8 @@ app.get('/gizlilik', (req, res) => {
   res.send(LegalViews.renderPrivacyPage());
 });
 app.get('/privacy', (req, res) => res.redirect(301, '/gizlilik'));
+app.get('/robots.txt', robotsTxt);
+app.get('/sitemap.xml', sitemapXml);
 
 // GET /404 - Generic 404 Error Page
 app.get('/404', (req, res) => {
@@ -682,26 +690,28 @@ app.get('/404', (req, res) => {
   res.status(404).send(NotFoundView.renderNotFoundPage({ requestedUrl, reason, method }));
 });
 
-// Utility Routes
-app.get('/Hello', (req, res) => {
-  res.send('Hello , World!');
-});
+// Course exercise routes (/Hello, /sum): local development only, not on the live site
+if (!IS_PRODUCTION) {
+  app.get('/Hello', (req, res) => {
+    res.send('Hello , World!');
+  });
 
-app.get('/Hello/:name', (req, res) => {
-  const name = req.params.name;
-  res.send(`Hello , ${name}`);
-});
+  app.get('/Hello/:name', (req, res) => {
+    const name = req.params.name;
+    res.send(`Hello , ${name}`);
+  });
 
-app.get('/sum/:number1/:number2', (req, res) => {
-  const num1 = parseFloat(req.params.number1);
-  const num2 = parseFloat(req.params.number2);
+  app.get('/sum/:number1/:number2', (req, res) => {
+    const num1 = parseFloat(req.params.number1);
+    const num2 = parseFloat(req.params.number2);
 
-  if (isNaN(num1) || isNaN(num2)) {
-    return res.status(400).send('Lütfen geçerli sayılar girin.');
-  }
+    if (isNaN(num1) || isNaN(num2)) {
+      return res.status(400).send('Lütfen geçerli sayılar girin.');
+    }
 
-  res.send(`${num1 + num2}`);
-});
+    res.send(`${num1 + num2}`);
+  });
+}
 
 // Router Mounting
 // 1. Direct REST API Routes
@@ -737,19 +747,22 @@ app.use('/', announcementRoutes);
 app.use('/', departmentRoutes);
 
 // 4. Test Route for 5xx Guardian Verification
-app.get('/api/test-500', (req, res, next) => {
-  const err = new Error('Simulated database or server failure');
-  err.status = 500;
-  err.reason = 'Simulated internal server exception to verify 5xx Guardian Middleware response.';
-  next(err);
-});
+// Routes that raise an error on purpose to show the 5xx Guardian: local development only
+if (!IS_PRODUCTION) {
+  app.get('/api/test-500', (req, res, next) => {
+    const err = new Error('Simulated database or server failure');
+    err.status = 500;
+    err.reason = 'Simulated internal server exception to verify 5xx Guardian Middleware response.';
+    next(err);
+  });
 
-app.get('/test-500', (req, res, next) => {
-  const err = new Error('Simulated web application crash');
-  err.status = 500;
-  err.reason = 'Simulated web page failure to verify 5xx Guardian HTML presentation.';
-  next(err);
-});
+  app.get('/test-500', (req, res, next) => {
+    const err = new Error('Simulated web application crash');
+    err.status = 500;
+    err.reason = 'Simulated web page failure to verify 5xx Guardian HTML presentation.';
+    next(err);
+  });
+}
 
 // 404 Guardian Middleware (Catch-all for unmatched routes with explicit reason)
 app.use(notFoundGuardian);

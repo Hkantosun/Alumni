@@ -59,20 +59,13 @@ const NotFoundView = {
               Aradığınız Sayfa Bulunamadı
             </h1>
             <p class="u-fs-15px u-color-steel">
-              İstediğiniz adres sistemimizde kayıtlı bir sayfaya veya kaynağa işaret etmiyor.
+              Aradığınız sayfa bu adreste yok.
             </p>
 
-            <div class="reason-panel">
-              <div class="u-fs-14px u-fw-600 u-color-brand-error u-mb-6px">
-                Geçersiz İstek / Hata Sebebi
-              </div>
-              <div class="u-fs-14px u-color-charcoal u-lh-1_55">
-                ${displayReason}
-              </div>
-              <div class="u-mt-10px">
-                <span class="code-inline">${escapeHtml(method)} ${displayUrl}</span>
-              </div>
-            </div>
+            <p class="u-mt-10px"><span class="code-inline">${displayUrl}</span></p>
+            <p class="u-fs-15px u-color-steel u-mt-10px">
+              Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir. Aşağıdan devam edebilirsiniz.
+            </p>
 
             <div class="action-cells">
               <a href="/home" class="btn btn-primary">Ana Sayfaya Dön</a>

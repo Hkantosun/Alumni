@@ -6,7 +6,7 @@ const NotFoundView = require('../views/notFoundView');
  * Catches all unmatched and invalid requests:
  * 1. Persists the error and reason into logs/error.logs
  * 2. Returns 404 JSON for REST API requests
- * 3. Redirects invalid web requests to the defined generic 404 page (/404)
+ * 3. Renders the 404 page for browsers, at the requested address
  */
 
 function determineReason(req) {
@@ -46,18 +46,9 @@ function notFoundGuardian(req, res, next) {
     });
   }
 
-  // Prevent redirect loops if /404 itself is requested
-  if (req.path === '/404') {
-    return res.status(404).send(NotFoundView.renderNotFoundPage({
-      requestedUrl: req.query.requestedUrl || path,
-      reason: req.query.reason || reason,
-      method: req.query.method || method
-    }));
-  }
-
-  // Redirect invalid web / browser requests to the generic 404 page
-  const redirectTarget = `/404?requestedUrl=${encodeURIComponent(path)}&reason=${encodeURIComponent(reason)}&method=${encodeURIComponent(method)}`;
-  return res.redirect(302, redirectTarget);
+  // Browsers get the 404 page at the address they asked for, with status 404 (no redirect, so the
+  // address bar keeps the short URL). The technical reason goes only to the log.
+  return res.status(404).send(NotFoundView.renderNotFoundPage({ requestedUrl: path, method }));
 }
 
 module.exports = notFoundGuardian;

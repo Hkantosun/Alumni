@@ -335,6 +335,8 @@ const MintlifyTheme = {
         flex-shrink: 0;
       }
 
+      .nav-toggle, .nav-mobile-auth, .nav-mobile-only { display: none; }
+
       .nav-actions .btn {
         padding: 7px 14px;
         min-height: 34px;
@@ -881,22 +883,54 @@ const MintlifyTheme = {
         .footer-grid { grid-template-columns: 1fr 1fr; gap: 40px 32px; }
       }
 
+      /* Phone and tablet header: one row (logo, account, menu button); the links open as a panel below */
+      @media (max-width: 1024px) {
+        .top-nav { height: 60px; padding: 0; }
+        .top-nav-inner { flex-wrap: nowrap; gap: 10px; }
+        .nav-left { flex: 1 1 auto; min-width: 0; }
+        .nav-actions .nav-guest { display: none; }
+        .nav-toggle {
+          display: inline-flex; flex-direction: column; justify-content: center; gap: 5px;
+          width: 44px; height: 44px; padding: 0 11px; margin-right: -8px;
+          background: none; border: 0; color: inherit; cursor: pointer;
+        }
+        .nav-toggle span { display: block; height: 2px; border-radius: 2px; background-color: currentColor; transition: transform 0.2s ease, opacity 0.2s ease; }
+        .top-nav.is-open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+        .top-nav.is-open .nav-toggle span:nth-child(2) { opacity: 0; }
+        .top-nav.is-open .nav-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+        .nav-links {
+          display: none;
+          position: absolute; top: 100%; left: 0; right: 0;
+          flex-direction: column; align-items: stretch; gap: 0;
+          max-height: calc(100vh - 60px); overflow-y: auto;
+          padding: 4px 18px 20px;
+          background-color: var(--canvas, #f7f2e8);
+          border-bottom: 1px solid var(--hairline);
+          box-shadow: 0 16px 32px rgba(13, 27, 46, 0.12);
+        }
+        .top-nav.is-open .nav-links { display: flex; }
+        .top-nav.is-open { background-color: var(--canvas, #f7f2e8) !important; border-color: var(--hairline-soft) !important; }
+        .top-nav.is-open .brand-wordmark, .top-nav.is-open .nav-toggle { color: var(--ink) !important; }
+        .top-nav.is-open .nav-link { color: var(--steel) !important; }
+        .top-nav.is-open .nav-link.active { color: var(--ink) !important; }
+        .nav-links .nav-link { padding: 14px 0; font-size: 16px; border-bottom: 1px solid var(--hairline-soft); }
+        .nav-links .nav-link.active::after { display: none; }
+        .nav-mobile-auth { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+        .nav-mobile-auth .btn { justify-content: center; }
+        .top-nav.is-open .nav-mobile-only { display: block; }
+      }
+
       @media (max-width: 768px) {
         .container, .page-container, .top-nav-inner { padding: 0 18px; }
         .page-container { margin-bottom: 72px; }
         .page-header-block::after { width: 100vw; opacity: 0.32; }
         .search-input { min-width: 0; flex-basis: 100%; }
-        .top-nav { height: auto; padding: 10px 0; }
-        .top-nav-inner { flex-wrap: wrap; gap: 10px; }
-        .nav-left { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-        .nav-links {
-          width: 100%;
-          overflow-x: auto;
-          padding-bottom: 4px;
-          gap: 14px;
-          scrollbar-width: none;
-        }
-        .nav-links::-webkit-scrollbar { display: none; }
+        .promo-banner { display: none; }
+        .brand-sub { display: none; }
+        .brand-mark { height: 40px; }
+        .nav-user-pill { max-width: 150px; }
+        .nav-over .nav-toggle { color: #ffffff; }
+        .nav-over .top-nav.is-open .brand-mark { content: url('/images/iu-ybs-logo.png'); }
         .form-grid, .stats-grid, .footer-grid { grid-template-columns: 1fr; }
         .stat-card, .stat-card + .stat-card { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-right: none; border-bottom: 1px solid var(--hairline); }
         .stat-card:last-child { border-bottom: none; }
@@ -917,7 +951,7 @@ ${UTILITY_STYLES}
       .join('\n              ');
 
     const adminLink = role === 'admin'
-      ? `<a href="/admin" class="btn btn-accent-green">Admin Panel</a>`
+      ? `<a href="/admin" class="btn btn-accent-green nav-guest">Admin Panel</a>`
       : '';
     const authActions = currentUser
       ? `
@@ -926,9 +960,17 @@ ${UTILITY_STYLES}
           ${renderUserMenu(currentUser, roleLabel, escapeHtml)}
         `
       : `
-          <a href="/login" class="btn btn-secondary">Giriş Yap</a>
-          <a href="/register" class="btn btn-accent-green">Kayıt Ol</a>
+          <a href="/login" class="btn btn-secondary nav-guest">Giriş Yap</a>
+          <a href="/register" class="btn btn-accent-green nav-guest">Kayıt Ol</a>
         `;
+    // On phones the links fold into a menu; a guest's sign-in buttons move into it too
+    const mobileAuth = currentUser
+      ? (role === 'admin' ? '<a href="/admin" class="nav-link nav-mobile-only">Admin Panel</a>' : '')
+      : `
+              <div class="nav-mobile-auth">
+                <a href="/login" class="btn btn-secondary">Giriş Yap</a>
+                <a href="/register" class="btn btn-accent-green">Kayıt Ol</a>
+              </div>`;
 
     return `
       <div class="promo-banner">
@@ -942,16 +984,38 @@ ${UTILITY_STYLES}
               ${brandLockup('Mezun ve<br>Kariyer Portalı')}
             </a>
 
-            <nav class="nav-links" aria-label="Ana Menü">
+            <nav class="nav-links" id="mainNav" aria-label="Ana Menü">
               ${navLinksHtml}
+              ${mobileAuth}
             </nav>
           </div>
 
           <div class="nav-actions">
             ${authActions}
+            <button type="button" class="nav-toggle" aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü aç">
+              <span></span><span></span><span></span>
+            </button>
           </div>
         </div>
       </header>
+      <script>
+        (function () {
+          var header = document.currentScript.previousElementSibling;
+          var button = header.querySelector('.nav-toggle');
+          function setOpen(open) {
+            header.classList.toggle('is-open', open);
+            button.setAttribute('aria-expanded', String(open));
+            button.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+          }
+          button.addEventListener('click', function () { setOpen(!header.classList.contains('is-open')); });
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && header.classList.contains('is-open')) { setOpen(false); button.focus(); }
+          });
+          document.addEventListener('click', function (e) {
+            if (header.classList.contains('is-open') && !header.contains(e.target)) setOpen(false);
+          });
+        })();
+      </script>
     `;
   },
 

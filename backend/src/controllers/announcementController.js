@@ -56,17 +56,7 @@ async function storeAttachments(announcementId, checkedFiles, userId) {
 }
 
 function attachmentErrorPage(message, backHref) {
-  return `
-    <!DOCTYPE html>
-    <html lang="tr">
-    <head><meta charset="UTF-8"><title>Dosya yüklenemedi</title></head>
-    <body style="font-family: sans-serif; background: #0f172a; color: #ef4444; padding: 3rem; text-align: center;">
-      <h2>Dosya yüklenemedi</h2>
-      <p>${String(message).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</p>
-      <a href="${backHref}" style="color: #6366f1;">Geri dön</a>
-    </body>
-    </html>
-  `;
+  return AnnouncementViews.renderMessagePage({ title: 'Dosya yüklenemedi', message, backHref, backLabel: 'Geri dön' });
 }
 
 const AnnouncementController = {
@@ -83,7 +73,7 @@ const AnnouncementController = {
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderAnnouncementList:', err);
-      res.status(500).send('<h2>Veritabanı hatası: Duyurular yüklenemedi.</h2>');
+      res.status(500).send(AnnouncementViews.renderMessagePage({ title: 'Duyurular yüklenemedi', message: 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.' }));
     }
   },
 
@@ -96,17 +86,7 @@ const AnnouncementController = {
       const announcement = await AnnouncementModel.getById(announcementId);
 
       if (!announcement) {
-        return res.status(404).send(`
-          <!DOCTYPE html>
-          <html lang="tr">
-          <head><title>Duyuru Bulunamadı</title></head>
-          <body style="font-family: sans-serif; background: #0f172a; color: #ef4444; text-align: center; padding: 50px;">
-            <h1>404 - Duyuru Bulunamadı</h1>
-            <p>ID'si ${announcementId} olan duyuru sistemde mevcut değil.</p>
-            <a href="/announcements" style="color: #6366f1;">Duyuru Listesine Dön</a>
-          </body>
-          </html>
-        `);
+        return res.status(404).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru bulunamadı', message: 'Bu duyuru kaldırılmış ya da hiç yayınlanmamış olabilir.' }));
       }
 
       const others = (await AnnouncementModel.getAll({ sortBy: 'created_at', order: 'desc' }))
@@ -117,7 +97,7 @@ const AnnouncementController = {
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderAnnouncementDetail:', err);
-      res.status(500).send('<h2>Veritabanı hatası: Duyuru detayı alınamadı.</h2>');
+      res.status(500).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru açılamadı', message: 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.' }));
     }
   },
 
@@ -130,15 +110,7 @@ const AnnouncementController = {
       const announcement = await AnnouncementModel.getById(announcementId);
 
       if (!announcement) {
-        return res.status(404).send(`
-          <!DOCTYPE html>
-          <html lang="tr">
-          <body style="font-family: sans-serif; background: #0f172a; color: #ef4444; text-align: center; padding: 50px;">
-            <h1>404 - Düzenlenecek Duyuru Bulunamadı</h1>
-            <a href="/announcements" style="color: #6366f1;">Listeye Dön</a>
-          </body>
-          </html>
-        `);
+        return res.status(404).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru bulunamadı', message: 'Düzenlemek istediğiniz duyuru kaldırılmış olabilir.' }));
       }
 
       const attachments = await AnnouncementAttachmentModel.listFor(announcement.id);
@@ -146,7 +118,7 @@ const AnnouncementController = {
       res.send(htmlView);
     } catch (err) {
       console.error('Error in renderEditForm:', err);
-      res.status(500).send('<h2>Veritabanı hatası: Düzenleme formu yüklenemedi.</h2>');
+      res.status(500).send(AnnouncementViews.renderMessagePage({ title: 'Düzenleme formu açılamadı', message: 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.' }));
     }
   },
 
@@ -166,25 +138,15 @@ const AnnouncementController = {
       }
 
       if (!payload || !payload.title || Object.keys(payload).length === 0) {
-        return res.status(400).send(`
-          <!DOCTYPE html>
-          <html lang="tr">
-          <body style="font-family: sans-serif; background: #0f172a; color: #ef4444; padding: 3rem; text-align: center;">
-            <h2>Hata: Başlık Alanı Zorunludur</h2>
-            <p>Lütfen duyuru başlığını doldurarak tekrar deneyiniz.</p>
-            <a href="/announcements" style="color: #6366f1;">Forma Dön</a>
-          </body>
-          </html>
-        `);
+        return res.status(400).send(AnnouncementViews.renderMessagePage({ title: 'Başlık zorunlu', message: 'Lütfen duyuruya bir başlık yazıp tekrar deneyin.' }));
       }
 
       const newAnnouncement = await AnnouncementModel.create({ ...payload, author_id: req.user.id });
       await storeAttachments(newAnnouncement.id, checkedFiles, req.user.id);
-      const htmlView = AnnouncementViews.renderAnnouncementCreatedPage(newAnnouncement);
-      res.send(htmlView);
+      return res.redirect(303, `/announcements/${newAnnouncement.id}`);
     } catch (err) {
       console.error('Error in createAnnouncement:', err);
-      res.status(500).send('<h2>Veritabanı hatası: Duyuru kaydedilemedi: ' + err.message + '</h2>');
+      res.status(500).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru kaydedilemedi', message: 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.' }));
     }
   },
 
@@ -222,26 +184,17 @@ const AnnouncementController = {
       const updatedAnnouncement = await AnnouncementModel.update(announcementId, payload);
 
       if (!updatedAnnouncement) {
-        return res.status(404).send(`
-          <!DOCTYPE html>
-          <html lang="tr">
-          <body style="font-family: sans-serif; background: #0f172a; color: #ef4444; padding: 3rem; text-align: center;">
-            <h2>Hata: 404 - Güncellenecek Duyuru Bulunamadı</h2>
-            <a href="/announcements" style="color: #6366f1;">Listeye Dön</a>
-          </body>
-          </html>
-        `);
+        return res.status(404).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru bulunamadı', message: 'Güncellemek istediğiniz duyuru kaldırılmış olabilir.' }));
       }
 
       const removed = await AnnouncementAttachmentModel.remove(updatedAnnouncement.id, toRemove);
       removed.forEach(a => CloudinaryService.removeLocalAnnouncementFile(a.url));
       await storeAttachments(updatedAnnouncement.id, checkedFiles, req.user.id);
 
-      const htmlView = AnnouncementViews.renderAnnouncementUpdatedPage(updatedAnnouncement);
-      res.send(htmlView);
+      return res.redirect(303, `/announcements/${updatedAnnouncement.id}`);
     } catch (err) {
       console.error('Error in updateAnnouncement:', err);
-      res.status(500).send('<h2>Veritabanı hatası: Duyuru güncellenemedi: ' + err.message + '</h2>');
+      res.status(500).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru güncellenemedi', message: 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.' }));
     }
   },
 
@@ -258,22 +211,14 @@ const AnnouncementController = {
       if (deletedAnnouncement) attachments.forEach(a => CloudinaryService.removeLocalAnnouncementFile(a.url));
 
       if (!deletedAnnouncement) {
-        return res.status(404).send(`
-          <!DOCTYPE html>
-          <html lang="tr">
-          <body style="font-family: sans-serif; background: #0f172a; color: #ef4444; padding: 3rem; text-align: center;">
-            <h2>Hata: 404 - Silinecek Duyuru Bulunamadı</h2>
-            <a href="/announcements" style="color: #6366f1;">Listeye Dön</a>
-          </body>
-          </html>
-        `);
+        return res.status(404).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru bulunamadı', message: 'Silmek istediğiniz duyuru zaten kaldırılmış.' }));
       }
 
       const htmlView = AnnouncementViews.renderAnnouncementDeletedPage(deletedAnnouncement);
       res.send(htmlView);
     } catch (err) {
       console.error('Error in deleteAnnouncement:', err);
-      res.status(500).send('<h2>Veritabanı hatası: Duyuru silinemedi: ' + err.message + '</h2>');
+      res.status(500).send(AnnouncementViews.renderMessagePage({ title: 'Duyuru silinemedi', message: 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.' }));
     }
   }
 };

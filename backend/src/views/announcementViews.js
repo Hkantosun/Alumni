@@ -82,7 +82,7 @@ function getListStyles() {
   `;
 }
 
-function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green' }) {
+function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green', backHref = '/announcements', backLabel = 'Duyuru Listesine Dön' }) {
   return `
     <!DOCTYPE html>
     <html lang="tr">
@@ -103,7 +103,7 @@ function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green
             <span class="${badgeClass} u-mb-14px">${escapeHtml(badgeText)}</span>
             <h1 class="page-title u-mb-10px">${escapeHtml(title)}</h1>
             <p class="u-fs-15px u-color-steel u-mb-24px">${message}</p>
-            <a href="/announcements" class="btn btn-primary">Duyuru Listesine Dön</a>
+            <a href="${backHref}" class="btn btn-primary">${escapeHtml(backLabel)}</a>
           </div>
         </div>
       </main>
@@ -117,6 +117,20 @@ const { getCurrentUser } = require('../utils/sessionAuth');
 const { canAnnounce, canManageAnnouncement } = require('../utils/permissions');
 
 const AnnouncementViews = {
+  /**
+   * Error or notice page in the site's design; `message` is plain text (escaped here).
+   */
+  renderMessagePage({ title, message, badgeText = 'Hata', backHref = '/announcements', backLabel = 'Duyurulara dön' }) {
+    return renderStatusCard({
+      title,
+      message: escapeHtml(message),
+      badgeText,
+      badgeClass: 'badge-error',
+      backHref,
+      backLabel
+    });
+  },
+
   /**
    * 1. READ ALL - Render Announcement Listing HTML View (GET /announcements)
    */

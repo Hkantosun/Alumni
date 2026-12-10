@@ -1,6 +1,7 @@
 /**
  * HomeView - Istanbul University Management Information Systems (İÜ YBS)
- * Opening: full-bleed silent campus video without the gate intro (videos/kampus.mp4, cut from main(1).mov at 10.1 s).
+ * Opening: full-bleed silent campus video without the gate intro (videos/kampus.mp4, cut from main(1).mov at 10.1 s;
+ * 720p 30 fps H.264, about 6 MB). Bump ?v= on the video and poster when the files change.
  */
 
 const MintlifyTheme = require('./mintlifyTheme');
@@ -253,10 +254,10 @@ function renderVideoHero() {
                 playsinline
                 webkit-playsinline
                 preload="metadata"
-                poster="/images/kampus_poster.jpg"
+                poster="/images/kampus_poster.jpg?v=2"
                 onended="this.currentTime = 0; this.play();"
                 aria-label="İstanbul Üniversitesi Beyazıt kampüsü tanıtım videosu">
-                <source src="/videos/kampus.mp4" type="video/mp4">
+                <source src="/videos/kampus.mp4?v=2" type="video/mp4">
               </video>
               <div class="hero-atmospheric-scrim"></div>
             </div>
