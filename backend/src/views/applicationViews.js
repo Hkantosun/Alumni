@@ -239,7 +239,7 @@ const ApplicationViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${escapeHtml(title)} — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getSharedStyles()}
@@ -334,7 +334,7 @@ const ApplicationViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Başvuru Detayı — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getSharedStyles()}
@@ -414,7 +414,7 @@ const ApplicationViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Başvuruyu Düzenle | İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getSharedStyles()}
@@ -473,7 +473,7 @@ const ApplicationViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Zaten başvurdunuz | İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getApplicationStyles()}

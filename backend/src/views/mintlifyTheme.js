@@ -7,10 +7,10 @@ const { getCurrentUser } = require('../utils/sessionAuth');
 const { UTILITY_STYLES } = require('./utilityStyles');
 const { renderBell, renderUserMenu } = require('./messagingShared');
 
-// Portal logo (docs/logo/from_photo.py) beside the portal wordmark; dark grounds swap to the light file in CSS.
+// Portal seal beside the portal wordmark; the seal has its own cream ground, so it sits on light and dark headers alike.
 function brandLockup(sub, large = false) {
   return `<span class="brand-lockup${large ? ' brand-lockup-lg' : ''}">
-                <img class="brand-mark" src="/images/iu-ybs-logo.png" width="640" height="584" alt="">
+                <img class="brand-mark" src="/images/ybs-muhur-256.png" width="256" height="256" alt="İÜ YBS Mezun ve Kariyer Portalı mührü">
                 <span class="brand-text"><span class="brand-name">YBS</span><span class="brand-sub">${sub}</span></span>
               </span>`;
 }
@@ -273,8 +273,7 @@ const MintlifyTheme = {
       }
 
       .brand-lockup { display: inline-flex; align-items: center; gap: 10px; }
-      .brand-mark { width: auto; height: 48px; flex: none; display: block; }
-      .footer-region .brand-mark, .nav-over .brand-mark { content: url('/images/iu-ybs-logo-acik.png'); }
+      .brand-mark { width: auto; height: 52px; flex: none; display: block; border-radius: 50%; }
       .brand-text { display: flex; align-items: center; gap: 10px; }
       .brand-name { font-family: var(--font-title); font-size: 22px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
       .brand-sub { border-left: 1px solid currentColor; padding-left: 10px; font-size: 11px; font-weight: 500; letter-spacing: 0; line-height: 1.3; }
@@ -926,10 +925,9 @@ const MintlifyTheme = {
         .search-input { min-width: 0; flex-basis: 100%; }
         .promo-banner { display: none; }
         .brand-sub { display: none; }
-        .brand-mark { height: 40px; }
+        .brand-mark { height: 44px; }
         .nav-user-pill { max-width: 150px; }
         .nav-over .nav-toggle { color: #ffffff; }
-        .nav-over .top-nav.is-open .brand-mark { content: url('/images/iu-ybs-logo.png'); }
         .form-grid, .stats-grid, .footer-grid { grid-template-columns: 1fr; }
         .stat-card, .stat-card + .stat-card { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-right: none; border-bottom: 1px solid var(--hairline); }
         .stat-card:last-child { border-bottom: none; }

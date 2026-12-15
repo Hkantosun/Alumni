@@ -78,7 +78,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${oauth ? 'Profilini Tamamla' : 'Kayıt Ol'} — İÜ YBS Mezun & Kariyer Portalı</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
 
@@ -431,7 +431,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Kayıt Başarılı — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           .summary-box {
@@ -522,7 +522,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Giriş Yap — İÜ YBS Mezun & Kariyer Portalı</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
 
@@ -648,7 +648,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>E-posta Doğrulama — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           .verify-shell {
@@ -745,7 +745,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>E-posta Doğrulandı — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>${MintlifyTheme.getBaseStyles()}</style>
       </head>
       <body>
@@ -786,7 +786,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Şifremi Unuttum — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>${MintlifyTheme.getBaseStyles()}</style>
       </head>
       <body>
@@ -853,7 +853,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Yeni Şifre Belirle — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>${MintlifyTheme.getBaseStyles()}</style>
       </head>
       <body>
@@ -901,7 +901,7 @@ const AuthViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Şifre Güncellendi — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>${MintlifyTheme.getBaseStyles()}</style>
       </head>
       <body>

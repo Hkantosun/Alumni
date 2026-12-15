@@ -277,7 +277,7 @@ const JobPostingViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${headerTitle} — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getJobListStyles()}
@@ -483,7 +483,7 @@ ${questionFields()}
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${escapeHtml(job.title)} — ${escapeHtml(job.company)} | İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getSharedStyles()}
@@ -653,7 +653,7 @@ ${questionFields()}
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>İlanı Düzenle | İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${QUESTION_FORM_STYLES}

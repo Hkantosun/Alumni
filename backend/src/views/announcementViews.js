@@ -90,7 +90,7 @@ function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${escapeHtml(title)} — İÜ YBS</title>
-      <link rel="icon" href="/favicon.png?v=2" type="image/png">
+      <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
       <style>
         ${MintlifyTheme.getBaseStyles()}
       </style>
@@ -189,7 +189,7 @@ const AnnouncementViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Duyurular — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getListStyles()}
@@ -288,7 +288,7 @@ const AnnouncementViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${escapeHtml(title)} — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getAnnouncementRowStyles()}
@@ -355,7 +355,7 @@ const AnnouncementViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Duyuru Düzenle — ${escapeHtml(announcement.title)}</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }

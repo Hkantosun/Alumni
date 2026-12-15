@@ -25,7 +25,7 @@ function renderStatusCard({ title, message, badgeText, badgeClass = 'badge-green
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${escapeHtml(title)} — İÜ YBS</title>
-      <link rel="icon" href="/favicon.png?v=2" type="image/png">
+      <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
       <style>
         ${MintlifyTheme.getBaseStyles()}
       </style>
@@ -213,7 +213,7 @@ const UserViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Topluluk — İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           ${getDirectoryStyles()}
@@ -545,7 +545,7 @@ const UserViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${escapeHtml(name)} — Profil | İÜ YBS</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
           .pf-page { padding-top: clamp(20px, 2.4vw, 36px); padding-bottom: clamp(56px, 6vw, 96px); }
@@ -735,7 +735,7 @@ const UserViews = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Kullanıcı Düzenle — ${escapeHtml(user.name)}</title>
-        <link rel="icon" href="/favicon.png?v=2" type="image/png">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <style>
           ${MintlifyTheme.getBaseStyles()}
         </style>
