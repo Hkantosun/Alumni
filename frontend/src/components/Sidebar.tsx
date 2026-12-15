@@ -16,7 +16,7 @@ export function Sidebar({ items, activeKey, onNavigate, badges }: SidebarProps) 
   return (
     <div className="flex h-full flex-col">
       <a href="/home" className="flex items-center gap-2.5 px-5 py-5 text-lg font-bold text-primary">
-        <img src="/images/ybs-muhur-256.png" alt="" width={44} height={44} style={{ borderRadius: "50%" }} />
+        <img src="/images/ybs-kapi.png" alt="" width={68} height={40} />
         YBS Portal
       </a>
       <nav aria-label="Ana menü" className="flex-1 overflow-y-auto px-3">

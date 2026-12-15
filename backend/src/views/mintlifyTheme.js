@@ -7,10 +7,10 @@ const { getCurrentUser } = require('../utils/sessionAuth');
 const { UTILITY_STYLES } = require('./utilityStyles');
 const { renderBell, renderUserMenu } = require('./messagingShared');
 
-// Portal seal beside the portal wordmark; the seal has its own cream ground, so it sits on light and dark headers alike.
+// Beyazıt gate mark beside the portal wordmark; dark grounds swap to the light line version in CSS.
 function brandLockup(sub, large = false) {
   return `<span class="brand-lockup${large ? ' brand-lockup-lg' : ''}">
-                <img class="brand-mark" src="/images/ybs-muhur-256.png" width="256" height="256" alt="İÜ YBS Mezun ve Kariyer Portalı mührü">
+                <img class="brand-mark" src="/images/ybs-kapi.png" width="360" height="211" alt="">
                 <span class="brand-text"><span class="brand-name">YBS</span><span class="brand-sub">${sub}</span></span>
               </span>`;
 }
@@ -273,7 +273,8 @@ const MintlifyTheme = {
       }
 
       .brand-lockup { display: inline-flex; align-items: center; gap: 10px; }
-      .brand-mark { width: auto; height: 52px; flex: none; display: block; border-radius: 50%; }
+      .brand-mark { width: auto; height: 46px; flex: none; display: block; }
+      .footer-region .brand-mark, .nav-over .brand-mark { content: url('/images/ybs-kapi-acik.png'); }
       .brand-text { display: flex; align-items: center; gap: 10px; }
       .brand-name { font-family: var(--font-title); font-size: 22px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
       .brand-sub { border-left: 1px solid currentColor; padding-left: 10px; font-size: 11px; font-weight: 500; letter-spacing: 0; line-height: 1.3; }
@@ -915,6 +916,7 @@ const MintlifyTheme = {
         .nav-links .nav-link.active::after { display: none; }
         .nav-mobile-auth { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
         .nav-mobile-auth .btn { justify-content: center; }
+        .nav-over .top-nav.is-open .brand-mark { content: url('/images/ybs-kapi.png'); }
         .top-nav.is-open .nav-mobile-only { display: block; }
       }
 
@@ -925,7 +927,7 @@ const MintlifyTheme = {
         .search-input { min-width: 0; flex-basis: 100%; }
         .promo-banner { display: none; }
         .brand-sub { display: none; }
-        .brand-mark { height: 44px; }
+        .brand-mark { height: 38px; }
         .nav-user-pill { max-width: 150px; }
         .nav-over .nav-toggle { color: #ffffff; }
         .form-grid, .stats-grid, .footer-grid { grid-template-columns: 1fr; }
