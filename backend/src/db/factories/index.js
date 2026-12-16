@@ -20,7 +20,7 @@ const LAST_NAMES = [
 ];
 
 const COMPANIES = [
-  'TechCorp Yazılım', 'InnoSoft Global', 'TrendyTech', 'DataPulse Analytics',
+  'TechCorp Yazılım', 'InnoSoft Global', 'Yelken Teknoloji', 'DataPulse Analytics',
   'CyberShield Güvenlik', 'CloudPeak Bilişim', 'FinHub Finansal Teknolojiler',
   'SmartEdge AI Labs', 'NextGen Robotics', 'SoftMatrix'
 ];
