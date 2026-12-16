@@ -1,23 +1,10 @@
 /**
- * Pieces shared by the job posting and application pages: company logo tile, status labels
+ * Pieces shared by the job posting and application pages: company letter tile, status labels
  * and the application form, which is laid out as a letter.
  */
 
 const MintlifyTheme = require('./mintlifyTheme');
 const { escapeHtml } = MintlifyTheme;
-
-const COMPANY_LOGOS = [
-  ['trendyol', 'trendyol'], ['getir', 'getir'], ['turkcell', 'turkcell'], ['peak', 'peak'], ['dream games', 'dreamgames'],
-  ['insider', 'insiderone'], ['hepsiburada', 'hepsiburada'], ['aselsan', 'aselsan'], ['baykar', 'baykar'], ['togg', 'togg'],
-  ['arçelik', 'arcelik'], ['google', 'google'], ['tübitak', 'tubitak'], ['iş portföy', 'isportfoy']
-];
-
-// Whole-word match at the start of the name, so "Getirgil" does not get the Getir logo
-function companyLogo(company) {
-  const name = String(company || '').toLocaleLowerCase('tr').replace(/ı/g, 'i');
-  const found = COMPANY_LOGOS.find(([key]) => name === key || name.startsWith(`${key} `));
-  return found ? `/images/sirketler/${found[1]}.webp` : null;
-}
 
 // Same company always gets the same tone
 function monogramTone(company) {
@@ -25,10 +12,8 @@ function monogramTone(company) {
 }
 
 function companyMark(company) {
-  const logo = companyLogo(company);
-  return logo
-    ? `<img class="job-mono" src="${logo}" alt="" width="64" height="64">`
-    : `<span class="job-mono tone-${monogramTone(company)}" aria-hidden="true">${escapeHtml([...String(company || '?')][0].toLocaleUpperCase('tr'))}</span>`;
+  // Postings use made-up companies, so every company gets a letter tile rather than a logo
+  return `<span class="job-mono tone-${monogramTone(company)}" aria-hidden="true">${escapeHtml([...String(company || '?')][0].toLocaleUpperCase('tr'))}</span>`;
 }
 
 const STATUS_LABELS = {

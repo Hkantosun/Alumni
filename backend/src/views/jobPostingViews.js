@@ -334,7 +334,7 @@ const JobPostingViews = {
 
                   <div class="form-group">
                     <label for="company">Şirket / Kurum Adı <span class="badge-error u-ml-6px">ZORUNLU</span></label>
-                    <input type="text" id="company" name="company" placeholder="Örn: Trendyol Tech" required>
+                    <input type="text" id="company" name="company" placeholder="Örn: Köprü Yazılım" required>
                   </div>
 
                   <div class="form-group">

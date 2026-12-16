@@ -1,76 +1,77 @@
 /**
  * Job and internship postings shown on the portal, three per department of the faculty.
- * They are demo data: applications are made on the portal, so no posting links to a company site.
+ * They are demo data: the companies are made up (no real company names or logos), and applications are
+ * made on the portal, so no posting links to a company site.
  * deptCode matches departments.code; days is how long the posting stays open.
  */
 const jobPostings = [
   // Yönetim Bilişim Sistemleri
   {
-    deptCode: 'YBS', title: 'Veri Analisti Stajyeri', company: 'Trendyol', location: 'İstanbul, Maslak (hibrit)', job_type: 'Internship', days: 30,
+    deptCode: 'YBS', title: 'Veri Analisti Stajyeri', company: 'Kumbara Dijital Ticaret', location: 'İstanbul, Şişli (hibrit)', job_type: 'Internship', days: 30,
     description: 'Satış ve müşteri verisini SQL ile sorgulayıp haftalık raporları hazırlayan ekibe katılacak stajyer arıyoruz.\n\nAradığımız: 3. veya 4. sınıf öğrencisi olmak, SQL ve Excel bilmek, Python ya da Power BI ile çalışmış olmak artı.\n\nStaj süresi 3 ay, haftada en az 3 gün.'
   },
   {
-    deptCode: 'YBS', title: 'ERP Danışmanı (Yeni Mezun)', company: 'Arçelik', location: 'İstanbul, Sütlüce', job_type: 'Full-time', days: 45,
+    deptCode: 'YBS', title: 'ERP Danışmanı (Yeni Mezun)', company: 'Ekin Ev Aletleri', location: 'İstanbul, Ümraniye', job_type: 'Full-time', days: 45,
     description: 'SAP S/4HANA projelerinde iş birimlerinin ihtiyaçlarını toplayıp sisteme uyarlayan danışman ekibine yeni mezun arkadaş katılacak.\n\nAradığımız: Yönetim Bilişim Sistemleri veya benzeri bölümden mezun olmak, iş süreçlerine ilgi duymak, iyi derecede İngilizce.\n\nİlk 6 ay boyunca eğitim programına katılırsınız.'
   },
   {
-    deptCode: 'YBS', title: 'İş Analisti', company: 'Turkcell', location: 'İstanbul (hibrit)', job_type: 'Full-time', days: 40,
+    deptCode: 'YBS', title: 'İş Analisti', company: 'Dalga İletişim', location: 'İstanbul (hibrit)', job_type: 'Full-time', days: 40,
     description: 'Dijital kanallarda yeni özellikleri ürün ve yazılım ekipleriyle birlikte tasarlayacak iş analisti arıyoruz. İhtiyaçları yazar, süreç akışlarını çizer, test senaryolarını hazırlarsınız.\n\nAradığımız: 0-2 yıl deneyim, BPMN veya UML ile süreç modelleme, Jira ve Confluence ile çalışmış olmak artı.'
   },
 
   // İktisat
   {
-    deptCode: 'IKT', title: 'Ekonomist Yardımcısı', company: 'İş Portföy', location: 'İstanbul, Levent', job_type: 'Full-time', days: 40,
+    deptCode: 'IKT', title: 'Ekonomist Yardımcısı', company: 'Pusula Portföy Yönetimi', location: 'İstanbul, Levent', job_type: 'Full-time', days: 40,
     description: 'Türkiye ve küresel ekonomiye dair aylık bültenleri hazırlayan araştırma ekibine ekonomist yardımcısı arıyoruz. Enflasyon, faiz ve büyüme verilerini izler, kısa notlar yazarsınız.\n\nAradığımız: İktisat mezunu olmak, makroekonomiye güçlü ilgi, Excel ve EViews ya da R bilgisi, iyi derecede İngilizce.'
   },
   {
-    deptCode: 'IKT', title: 'Makroekonomik Araştırma Stajyeri', company: 'Türkiye Ekonomi Araştırmaları Vakfı', location: 'Ankara', job_type: 'Internship', days: 30,
+    deptCode: 'IKT', title: 'Makroekonomik Araştırma Stajyeri', company: 'Anadolu Ekonomi Araştırmaları Merkezi', location: 'Ankara', job_type: 'Internship', days: 30,
     description: 'Dış ticaret ve istihdam üzerine süren iki araştırma projesinde veri derleme ve literatür taramasına destek olacak stajyer arıyoruz.\n\nAradığımız: İktisat bölümünde 3. veya 4. sınıf öğrencisi olmak, TÜİK ve TCMB veri tabanlarını kullanabilmek.\n\nStaj süresi 2 ay, tam zamanlı.'
   },
   {
-    deptCode: 'IKT', title: 'Fiyatlandırma Analisti', company: 'Hepsiburada', location: 'İstanbul, Kağıthane', job_type: 'Full-time', days: 35,
+    deptCode: 'IKT', title: 'Fiyatlandırma Analisti', company: 'Sepetçi Online', location: 'İstanbul, Kağıthane', job_type: 'Full-time', days: 35,
     description: 'Kategori ekipleriyle birlikte fiyat esnekliğini ölçen ve kampanya kararlarını veriyle destekleyen analist arıyoruz.\n\nAradığımız: İktisat veya benzeri bölümden mezun olmak, mikroekonomi ve talep analizine hâkim olmak, SQL bilmek.'
   },
 
   // Ekonometri
   {
-    deptCode: 'EKO', title: 'Talep Tahmini Uzmanı', company: 'Getir', location: 'İstanbul (hibrit)', job_type: 'Full-time', days: 40,
+    deptCode: 'EKO', title: 'Talep Tahmini Uzmanı', company: 'Çarşı Hızlı Teslimat', location: 'İstanbul (hibrit)', job_type: 'Full-time', days: 40,
     description: 'Depolarımızın günlük sipariş tahminlerini üreten modelleri geliştirecek uzman arıyoruz. Zaman serisi modelleri kurar, tahmin hatalarını izler, sonuçları operasyon ekibine anlatırsınız.\n\nAradığımız: Ekonometri veya istatistik mezunu olmak, ARIMA ve regresyon modellerinde deneyim, Python ya da R.'
   },
   {
-    deptCode: 'EKO', title: 'Risk Modelleme Stajyeri', company: 'Garanti BBVA', location: 'İstanbul, Levent', job_type: 'Internship', days: 30,
+    deptCode: 'EKO', title: 'Risk Modelleme Stajyeri', company: 'Mavera Bank', location: 'İstanbul, Levent', job_type: 'Internship', days: 30,
     description: 'Kredi riski modelleri ekibinde skor kartlarının doğrulanmasına destek olacak stajyer arıyoruz.\n\nAradığımız: Ekonometri bölümünde 3. veya 4. sınıf öğrencisi olmak, lojistik regresyon bilmek, SAS, R veya Python ile çalışmış olmak.\n\nStaj süresi 3 ay.'
   },
   {
-    deptCode: 'EKO', title: 'Veri ve İstatistik Uzmanı', company: 'TÜBİTAK BİLGEM', location: 'Kocaeli, Gebze', job_type: 'Full-time', days: 45,
+    deptCode: 'EKO', title: 'Veri ve İstatistik Uzmanı', company: 'Ulusal Veri Bilimi Enstitüsü', location: 'Kocaeli', job_type: 'Full-time', days: 45,
     description: 'Kamu kurumları için yürütülen veri analizi projelerinde anket tasarımı, örneklem ve istatistiksel çıkarım işlerini üstlenecek uzman arıyoruz.\n\nAradığımız: Ekonometri veya istatistik mezunu olmak, örnekleme yöntemleri ve hipotez testlerine hâkim olmak.'
   },
 
   // Maliye
   {
-    deptCode: 'MLY', title: 'Vergi Danışmanlığı Asistanı', company: 'KPMG Türkiye', location: 'İstanbul, Şişli', job_type: 'Full-time', days: 40,
+    deptCode: 'MLY', title: 'Vergi Danışmanlığı Asistanı', company: 'Denge Denetim ve Danışmanlık', location: 'İstanbul, Şişli', job_type: 'Full-time', days: 40,
     description: 'Kurumlar vergisi ve KDV beyannamelerinin hazırlanması ile vergi incelemelerine destek olacak asistan arıyoruz.\n\nAradığımız: Maliye mezunu olmak, vergi mevzuatına ilgi duymak, ileride YMM olmayı hedeflemek artı.\n\nSMMM stajı için uygun bir pozisyondur.'
   },
   {
-    deptCode: 'MLY', title: 'Bütçe ve Raporlama Stajyeri', company: 'Aselsan', location: 'Ankara, Macunköy', job_type: 'Internship', days: 30,
+    deptCode: 'MLY', title: 'Bütçe ve Raporlama Stajyeri', company: 'Atlas Savunma Teknolojileri', location: 'Ankara', job_type: 'Internship', days: 30,
     description: 'Mali işler biriminde yıllık bütçe hazırlığı ve aylık sapma raporlarına destek olacak stajyer arıyoruz.\n\nAradığımız: Maliye veya işletme bölümünde 3. veya 4. sınıf öğrencisi olmak, Excel ile rahat çalışmak.\n\nStaj süresi 2 ay.'
   },
   {
-    deptCode: 'MLY', title: 'Kamu Maliyesi Araştırma Asistanı', company: 'Türkiye Ekonomi Araştırmaları Vakfı', location: 'Ankara', job_type: 'Part-time', days: 35,
+    deptCode: 'MLY', title: 'Kamu Maliyesi Araştırma Asistanı', company: 'Anadolu Ekonomi Araştırmaları Merkezi', location: 'Ankara', job_type: 'Part-time', days: 35,
     description: 'Belediye bütçeleri ve vergi harcamaları üzerine bir araştırmada veri derleme ve tablo hazırlığı yapacak yarı zamanlı asistan arıyoruz.\n\nAradığımız: Maliye bölümünde lisans veya yüksek lisans öğrencisi olmak, kamu bütçesi kavramlarına hâkim olmak.'
   },
 
   // İşletme
   {
-    deptCode: 'ISL', title: 'Pazarlama Stajyeri', company: 'Peak', location: 'İstanbul, Levent', job_type: 'Internship', days: 30,
+    deptCode: 'ISL', title: 'Pazarlama Stajyeri', company: 'Kuzgun Oyun Stüdyosu', location: 'İstanbul, Levent', job_type: 'Internship', days: 30,
     description: 'Oyunlarımızın kullanıcı edinme kampanyalarında rakip analizi, kreatif testleri ve kampanya raporlarına destek olacak stajyer arıyoruz.\n\nAradığımız: İşletme bölümünde öğrenci olmak, veriyle karar vermeye ilgi duymak, iyi derecede İngilizce.\n\nStaj süresi 3 ay.'
   },
   {
-    deptCode: 'ISL', title: 'Finansal Planlama Uzman Yardımcısı', company: 'Togg', location: 'Bursa, Gemlik', job_type: 'Full-time', days: 45,
+    deptCode: 'ISL', title: 'Finansal Planlama Uzman Yardımcısı', company: 'Yeşilyol Elektrikli Araçlar', location: 'Bursa', job_type: 'Full-time', days: 45,
     description: 'Üretim maliyetleri ve yatırım bütçesi için finansal modeller hazırlayan ekibe uzman yardımcısı arıyoruz.\n\nAradığımız: İşletme mezunu olmak, finansal tablo analizi ve maliyet muhasebesi bilmek, ileri düzey Excel.'
   },
   {
-    deptCode: 'ISL', title: 'İnsan Kaynakları Uzman Yardımcısı', company: 'Insider', location: 'Uzaktan', job_type: 'Remote', days: 35,
+    deptCode: 'ISL', title: 'İnsan Kaynakları Uzman Yardımcısı', company: 'Köprü Yazılım', location: 'Uzaktan', job_type: 'Remote', days: 35,
     description: 'İşe alım süreçlerini yürüten ve çalışan deneyimi projelerini destekleyen insan kaynakları ekibine katılacak arkadaş arıyoruz. Aday görüşmelerini planlar, ilanları yönetir, oryantasyon programını yürütürsünüz.\n\nAradığımız: İşletme mezunu olmak, iletişimi güçlü olmak, iyi derecede İngilizce.'
   }
 ];
